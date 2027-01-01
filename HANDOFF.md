@@ -1,28 +1,27 @@
 # Project Handoff — read this first
 
 **For:** a fresh assistant session with no prior context.
-**Updated:** 1 January 2027 (last experiment run: 16 November 2026).
+**Updated:** 2 January 2027 (last experiment run: 2 January 2027, on the Mac).
 **Branches:** the default branch is `claude/amazing-hopper-glemny`; work up to
 16 Nov was merged into it (PR 1). This update is on `claude/friendly-dijkstra-0h6cpk`.
 
 This repository is a Master of Cyber Security research project. Objectives O1–O4
-are all implemented and have run on the real data, **but the O3/O4 defence
-code was fixed on 1 Jan 2027 and must be re-run on the Mac (section 0)**.
+are all implemented and have run on the real data, and the O3/O4 defence
+was corrected and re-run on 2 Jan 2027 (section 0).
 
 ---
 
-## 0. Start here: status, the open flaw, and the next step
+## 0. Start here: status, the corrected flaw, and the next step
 
 | Part | Status |
 |---|---|
 | O1 baseline + overfitting check | Final. Reproduced on the Mac. |
-| O2 attack | Rules corrected, audit clean, run on the Mac. Single seed. |
-| O3 defence, O4 *defended* rows | **Code fixed; old numbers invalid until the Mac re-run.** |
-| O4 *baseline* rows, size, speed | Fine as measured (single seed). |
+| O2 attack | Rules corrected, audit clean, run on the Mac. Table is seed 42; three-seed range in O3's `known_before`. |
+| O3 defence, O4 trade-off | **Corrected and re-run on the Mac, 2 Jan 2027, three seeds.** |
 | Mosquitto live-broker check | Not run; script needs a rewrite first. |
 | Report corrections | Not done. |
 
-### The defence flaw: found and fixed in code on 1 Jan 2027, NOT YET RE-RUN
+### The defence flaw: found 1 Jan 2027, fixed, re-run 2 Jan 2027
 
 **What was wrong.** The adversarial training samples were made from Variant B
 **test** rows, and the defended models were then scored on that same test set,
@@ -37,27 +36,20 @@ criticises in others.
 - three seeds (42, 43, 44), reported as mean (lowest-highest);
 - per-class results are saved; O4 reads O3's table and models, it trains nothing.
 
-**Affected old numbers, never quote as final:** every after-defence figure
-(XGBoost 0.39%, MLP 6.64%, RF 6.79%, robustness 99.58%, defended F1 0.8688) and
-all feature-hardening rows. **Not affected:** O1, overfitting check, O2.
+**Withdrawn, never quote:** the 16 Nov after-defence figures (XGBoost 0.39%, MLP
+6.64%, RF 6.79%, robustness 99.58%, defended F1 0.8688). O1 and O2 were not affected.
 
-**Checked on made-up data only:** the faster attack code gives identical O2
-output to the old code; every training sample traces back to a training row; the
-whole chain runs. Made-up data says nothing about the real results.
+**What the corrected run showed** (`docs/phase2/O2_O4_FINDINGS.md`): outside
+`malformed` the defence is complete (0.00%, report set). 186 of 574 `malformed`
+attacker packets equal a legitimate packet except for timing, and that third is
+what still gets through the trees. Also: the undefended MLP varies a lot by seed
+(30.36% to 80.72%), so never quote 80.72% alone.
 
 ### Do this next, in order
 
-1. **Rasheed runs on the Mac** (commands in section 8) and pastes the output:
-   `phase3_defence.py --harden`, then `phase4_tradeoff.py`. O2 need not be re-run.
-   Sanity check: with seed 42, `known_before` on the report set should be close
-   to the O2 means (RF 10.83%, XGBoost 16.48%, MLP 80.72%).
-2. Save the tables in `docs/phase2/mac_run_<date>/`; rewrite the O3/O4 parts of
-   `O2_O4_FINDINGS.md`, section 6 here, and the three documents below. Report
-   the numbers as they come, including if the defence looks weaker.
-3. Repeat O2 itself over several seeds (O3's `*_before` columns already give a
-   three-seed range for the undefended models).
-4. Rewrite and run the Mosquitto check (section 10).
-5. Correct the report (section 10).
+1. Rewrite and run the Mosquitto check (section 10).
+2. Correct the submitted report (section 10) and write up the new results.
+3. Optional, only if Dr. Bryan asks: different train/test splits, MQTT-only run.
 
 ### Ask Rasheed first
 
@@ -71,8 +63,7 @@ whole chain runs. Made-up data says nothing about the real results.
 - One-page meeting sheet: https://claude.ai/artifact/BWQjrdW4kKiYXnpC95pSmb
 - Longer update: https://claude.ai/artifact/H4eWNhSJ92Uwxu3nc4AbcE
 
-All three present the after-defence numbers as final and describe the re-attack
-as "from scratch". Update them in step 2.
+Updated 2 Jan 2027 with the corrected defence results.
 
 ### Handing back
 
@@ -116,8 +107,8 @@ a defence. Four objectives:
 
 - **O1** baseline detection on MQTTset (done).
 - **O2** constraint-aware adversarial evasion attacks (done).
-- **O3** a robust detection framework, evaluated under re-attack (code fixed; re-run needed, section 0).
-- **O4** robustness vs accuracy vs computational-cost trade-off (defended rows depend on O3).
+- **O3** a robust detection framework, evaluated under re-attack (done; corrected 2 Jan 2027).
+- **O4** robustness vs accuracy vs computational-cost trade-off (done; reads O3's outputs).
 
 ## 4. Environment and data
 
@@ -146,9 +137,10 @@ a defence. Four objectives:
 
 ## 6. What is done, with the key numbers
 
-O1 numbers are from cloud runs on verified-identical data, reproduced exactly
-on the Mac. **O2–O4 numbers are from the Mac run of 16 Nov 2026 with corrected
-attack rules** (`docs/phase2/mac_run_20261116/`). The 15 Nov numbers (RF 4.9%,
+O1 numbers are from cloud runs on verified-identical data, reproduced
+on the Mac (one exception: MLP on Variant A, 0.541 cloud vs 0.5837 Mac). **O2 numbers are from the Mac run of 16 Nov 2026 with corrected attack
+rules** (`docs/phase2/mac_run_20261116/`), **O3/O4 from 2 Jan 2027**
+(`docs/phase2/mac_run_20270102/`). The 15 Nov numbers (RF 4.9%,
 XGBoost 29.3%, MLP 75.2%) are **withdrawn**: `src/o2_validity_audit.py` showed
 most of those evasions changed rows an attacker cannot reshape (bare TCP rows,
 broker replies, fixed-length packets). Never quote them.
@@ -162,15 +154,18 @@ XGBoost 0.0050, MLP 0.0056, RF 0.0482 (`docs/phase1/OVERFITTING_CHECK.md`).
 success over five classes, report set: **RF 10.83%, XGBoost 16.48%, MLP
 80.72%**. For the tree models this is almost all the `malformed` class (RF
 51.22%, XGBoost 82.04%); without `malformed` the means are RF 0.73%, XGBoost
-0.09%, MLP 76.21%. Always give both. `docs/phase2/O2_O4_FINDINGS.md`.
+0.09%, MLP 76.21%. Always give both. These are seed 42. Over three seeds the MLP
+is **55.51% (30.36-80.72)**; quote it with that range. `docs/phase2/O2_O4_FINDINGS.md`.
 
-**O3 (defence) — PROVISIONAL, see section 0:** adversarial training, adaptive re-attack, report set:
-XGBoost 16.48% → 0.39%, MLP 80.72% → 6.64%, RF 10.83% → 6.79%; clean macro F1
-moves by at most 0.002. Feature hardening gives no consistent benefit.
+**O3 (defence), 2 Jan 2027, three seeds, report set, known changes:** RF 10.73%
+→ 6.35%, XGBoost 16.48% → 6.60%, MLP 55.51% → 1.84%; without `malformed` 0.00%
+for all three. New changes the defence never saw: 4.36%, 6.64%, 1.91%. The MLP
+is not the most robust: it misses about a third of `malformed` with no attack.
+Feature hardening gives no consistent benefit.
 
-**O4 (trade-off) — defended rows PROVISIONAL, see section 0:** XGBoost adversarially trained is the best operating point —
-clean F1 0.8688, robustness 99.58%, 1.1 MB, 0.106 ms/packet (Mac). Figure
-`results/phase1/figures/o4_tradeoff.png`.
+**O4 (trade-off):** XGBoost adversarially trained is the best operating point:
+clean F1 0.8678, robustness 93.26% (RF 93.52%, MLP 92.87%), 1.1 MB, 0.105
+ms/packet. Figure `docs/phase2/mac_run_20270102/o4_tradeoff.png`.
 
 ## 7. File map (`src/`)
 
@@ -191,6 +186,7 @@ clean F1 0.8688, robustness 99.58%, 1.1 MB, 0.106 ms/packet (Mac). Figure
 | `o2_validity_audit.py` | sorts saved evasions by packet type (attacker-sent / broker reply / bare TCP / impossible length); run after every O2 run |
 | `phase2_attacks.py` | **O2** attack + evaluation |
 | `phase3_defence.py` | **O3** adversarial training (samples from training rows only) + re-attack, 3 seeds |
+| `o3_overlap_check.py` | why part of `malformed` cannot be separated from legitimate traffic |
 | `phase4_tradeoff.py` | **O4** robustness/accuracy/cost table + figure, from O3's outputs |
 | `run_phase2to4.py` | runs O2→O3→O4 end to end |
 | `../mosquitto_testbed/` (repo root, not in `src/`) | live-broker protocol-validity check (Mac only) |
@@ -202,12 +198,13 @@ cd ~/Downloads/P1/finalyearproject
 source ~/Downloads/P1/.venv/bin/activate
 git pull
 python3 src/run_phase1.py        # O1 (~10 min)
-python3 src/run_phase2to4.py     # O2, O3, O4 (roughly 25 min; estimate)
+python3 src/run_phase2to4.py     # O2, O3, O4 (~10 min; estimate)
 python3 src/o2_validity_audit.py # after every O2 run (<1 min)
 
 # only the defence and the trade-off:
-python3 src/phase3_defence.py --harden   # roughly 20 min (estimate)
+python3 src/phase3_defence.py --harden   # 7 min
 python3 src/phase4_tradeoff.py
+python3 src/o3_overlap_check.py        # ~2 min
 ```
 Then `mosquitto_testbed/README.md` for the broker validity check.
 Outputs go to `results/phaseN/tables`, `results/phase1/figures`, `results/phase1/logs`.
@@ -257,8 +254,10 @@ Outputs go to `results/phaseN/tables`, `results/phase1/figures`, `results/phase1
 
 ## 12. Session log (newest first; add an entry before handing back)
 
+- **2 Jan 2027.** Corrected O3/O4 run on Rasheed's Mac (through a connection he
+  approved). Added `o3_overlap_check.py`. Findings and his three documents updated.
 - **1 Jan 2027.** Handoff refreshed. Found the O3/O4 test-row flaw (section 0)
-  by code reading. Then fixed the code; not yet run on the real data.
+  by code reading. Then fixed the code.
 - **18 Nov 2026.** Study notes written. Rasheed had not met Dr. Bryan on 16 Nov;
   planned to on 23 Nov.
 - **16 Nov 2026.** Overfitting check added. O2 audit found unrealistic evasions;

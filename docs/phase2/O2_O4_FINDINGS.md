@@ -1,28 +1,33 @@
 # O2–O4 Findings — Attacks, Defence, Trade-off
 
-**Source:** `src/phase2_attacks.py`, `src/phase3_defence.py`,
-`src/phase4_tradeoff.py`, run on Rasheed's Mac on **16 Nov 2026** with the
-corrected attack rules. Fixed seed 42. Tables: `mac_run_20261116/`.
-Reproduce: `python3 src/run_phase2to4.py` (about 8 minutes), then
-`python3 src/o2_validity_audit.py`.
+**Source:** O2: `src/phase2_attacks.py`, Rasheed's Mac, 16 Nov 2026, seed 42
+(`mac_run_20261116/`). O3, O4 and the look-alike check: `src/phase3_defence.py`,
+`src/phase4_tradeoff.py`, `src/o3_overlap_check.py`, same Mac, 2 Jan 2027, seeds
+42, 43 and 44 (`mac_run_20270102/`). Figures written as `mean (lowest-highest)`
+are over those three seeds.
 
 All attacks target the models trained on **Variant B** (the de-duplicated,
 leak-free split from Phase 1). Read `O2_O4_DESIGN.md` for how each number is
 produced.
 
-> **This replaces the 15 Nov version.** That version reported mean attack
-> success of RF 4.9%, XGBoost 29.3%, MLP 75.2%. Those numbers are withdrawn:
-> see "What was corrected" below. Do not quote them.
+> **Two sets of earlier numbers are withdrawn. Do not quote them.**
+> - 15 Nov attack figures (RF 4.9%, XGBoost 29.3%, MLP 75.2%): unrealistic packets.
+> - 16 Nov after-defence figures (XGBoost 0.39%, MLP 6.64%, RF 6.79%; robustness
+>   99.58%; defended F1 0.8688): the defence was trained on packets made from
+>   the test set. See "What was corrected (1 Jan 2027)".
 
 ---
 
-> **⚠️ After-defence numbers are provisional (1 Jan 2027).** The adversarial
-> training samples were made from *test* rows, and the defended models were then
-> measured on that same test set with the same candidate changes. All O3
-> after-defence figures and the defended O4 rows are likely optimistic and need
-> a re-run. O2 (before defence) is not affected. **The code was fixed on 1 Jan
-> 2027; this page will be rewritten from the new Mac run.** Until then, do not
-> quote any "after" figure below. Details: `HANDOFF.md` section 0.
+## What was corrected (1 Jan 2027): the defence experiment
+
+The defence's training samples were made from **test** rows, and the defended
+models were then scored on that same test set with the same list of changes.
+Now the samples are made from **training** rows only, by attacking models that
+had not seen those rows; the defended models face a second attack with values
+they were not trained on; and everything is repeated for three seeds. The
+undefended figures for seed 42 came out identical to the 16 Nov run, so only the
+defence changed. Effect of the fix on XGBoost: after-defence attack success is
+6.60%, not 0.39%.
 
 ## What was corrected (16 Nov 2026)
 
@@ -58,20 +63,22 @@ lengths, 0 broker replies, 0 bare TCP rows. The per-class counts equal the
 
 ## Headline
 
-1. **Outside the `malformed` class, a constrained attacker cannot evade the
-   tree models.** Over dos, flood, bruteforce and slowite, XGBoost was evaded
-   on 1 of 1,673 attacked packets and Random Forest on 2 of 1,673.
-2. **`malformed` is the weak point for every model:** 51.22% evasion on Random
-   Forest, 82.04% on XGBoost, 98.76% on the MLP.
-3. **The MLP is broken by one field.** 97.50% of dos, 100% of bruteforce and
-   100% of slowite packets evade it, with a mean of 1.0 fields changed and 5–9
-   queries.
-4. **Adversarial training closes the gap for XGBoost** (mean re-attack success
-   16.48% → 0.39%) and most of it for the MLP (80.72% → 6.64%), but only
-   partly for Random Forest (10.83% → 6.79%). Clean macro F1 changes by at most
-   0.002.
-5. **For deployment, XGBoost adversarially trained** is the best operating
-   point: clean F1 0.8688, robustness 99.58%, 1.1 MB, 0.106 ms/packet (Mac).
+1. **Outside `malformed`, the tree models are almost never evaded**, even
+   undefended: XGBoost on 1 of 1,673 attacked packets, Random Forest on 2.
+2. **After adversarial training, no attack in these tests got through outside
+   `malformed`.** With the
+   report constraint set, the average over dos, flood, bruteforce and slowite is
+   0.00% for all three models, in all three seeds, under both attacks.
+3. **About a third of `malformed` cannot be fixed with these features.** 186 of
+   574 attacker packets (32.40%) equal a real legitimate packet on every field
+   except timing. The attacker only has to wait about a second. For dos, flood,
+   bruteforce and slowite this is true of 0 packets.
+4. **That is the whole remaining gap.** Defended XGBoost still loses 33.02% of
+   `malformed` and Random Forest 31.77%, almost exactly that third.
+5. **The undefended MLP is fragile and erratic:** 55.51% mean attack success,
+   but 30.36% to 80.72% depending on the seed.
+6. **For deployment: XGBoost, adversarially trained.** Best clean F1 (0.8678),
+   robustness level with the others (93.26%), 1.1 MB, 0.105 ms per packet.
 
 ---
 
@@ -91,6 +98,10 @@ disguised as legitimate. "Report" constraint set (timing, padding, keep-alive).
 | mean without malformed | | 0.73% | 0.09% | 76.21% |
 
 "Extended" set (also QoS/retain): means RF 10.94%, XGBoost 16.48%, MLP 82.40%.
+**Over three seeds** (report set, same changes): RF 10.73% (10.54-10.83), XGBoost
+16.48% in every seed, **MLP 55.51% (30.36-80.72)**. The MLP column above is its
+worst seed: dos is 97.50% there but 0.00% in another. Quote the MLP with its range.
+
 XGBoost's results are identical in both sets; the QoS/retain lever gave the
 attacker nothing extra against it.
 
@@ -119,73 +130,86 @@ of dos rows, 85.00% of flood, 21.33% of bruteforce, 40.34% of malformed and
 16.13% of slowite. The rest are broker replies and bare TCP rows, which this
 attack does not touch.
 
-## O3 — Defence (adversarial training) under adaptive re-attack
+## O3 — Defence: adversarial training, then attacked again
 
-The successful O2 samples are split in half; one half is added to training
-with their true class, the other half is held out. A **fresh** attack is then
-run against the retrained model.
+Training samples come from training rows only. Two attacks on the test set:
+**known** = the O2 list of changes; **unseen** = new delays, paddings and
+keep-alives the defence was not trained on. Report constraint set:
 
-| Model | Set | Clean macro F1: before → after | Mean attack success: before → after | End-to-end miss after |
+| Model | Known: before → after | Unseen: before → after | After, without `malformed` | Clean macro F1: before → after |
 |---|---|---|---|---|
-| Random Forest | report | 0.8559 → 0.8568 | 10.83% → 6.79% | 6.79% |
-| Random Forest | extended | 0.8559 → 0.8571 | 10.94% → 6.76% | 6.76% |
-| XGBoost | report | 0.8673 → 0.8688 | 16.48% → 0.39% | 0.49% |
-| XGBoost | extended | 0.8673 → 0.8688 | 16.48% → 0.42% | 0.52% |
-| MLP | report | 0.8030 → 0.8032 | 80.72% → 6.64% | 6.84% |
-| MLP | extended | 0.8030 → 0.8011 | 82.40% → 9.86% | 10.01% |
+| Random Forest | 10.73% → 6.35% (6.34-6.38) | 7.30% → 4.36% (0.07-6.52) | 0.00% | 0.8560 → 0.8562 |
+| XGBoost | 16.48% → 6.60% (6.57-6.62) | 10.52% → 6.64% (6.57-6.69) | 0.00% | 0.8673 → 0.8666 |
+| MLP | 55.51% → 1.84% (0.11-4.91) | 52.49% → 1.91% (0.11-5.12) | 0.00% | 0.7988 → 0.7953 |
 
-- **XGBoost benefits most:** a fresh attack succeeds on under half a percent.
-- **Random Forest benefits least:** about 6.8% still gets through. Which class
-  that is has not been broken down yet (the fixed code writes it to
-  `o3_defence_per_class`).
-- **Clean accuracy is essentially unchanged** (−0.0019 to +0.0015 macro F1).
-- "End-to-end miss" also counts attack packets the retrained model misses with
-  no attack at all, so a model cannot look robust simply by detecting less.
+Extended set (also QoS/retain), known: RF 10.85% → 6.35%, XGBoost 16.48% → 6.64%,
+MLP 66.75% → 5.48%. Outside `malformed` the worst four-class average is 1.61% (MLP,
+seed 42, unseen).
 
-**Secondary defence — feature hardening** (dropping `mqtt.qos`, `mqtt.msgid`,
-`mqtt.hdrflags`): **no consistent benefit.** Compared with adversarial training
-alone it is worse for Random Forest (7.56% vs 6.79%), better for XGBoost (0.04%
-vs 0.39%) at a cost of 0.0044 clean F1, much worse for the MLP on the report
-set (26.57% vs 6.64%) and slightly better on the extended set (7.55% vs 9.86%)
-at a cost of 0.0134 clean F1.
+**Why the trees stop at about 6.5%** (`o3_overlap_check.py`). One message shape
+(PUBLISH, `mqtt.len` 12, `tcp.len` 14) is sent both by legitimate clients and by
+the malformed attack. In the de-duplicated data, its 1,213 legitimate packets have a median gap of 0.9999 s;
+its 606 malformed packets, 0.0025 s. Timing is the only thing that separates them, and the
+attacker controls timing. With a gap of 0.9 s or more there are 952 legitimate
+packets and 30 malformed ones, so a detector that flagged them would mostly flag
+legitimate traffic. 186 of 574 packets, averaged over five classes, is 6.48%.
+
+**Do not read the MLP as the most robust.** Attack success counts only packets a
+model detects. The defended MLP detects 379-388 of the 574 `malformed` packets;
+it misses the rest with no attack at all. Counting those, end-to-end misses
+(unseen) are MLP 7.95%, XGBoost 6.72%, RF 4.36%.
+
+**Dropped samples.** 352-364 tree-model samples per run were dropped because they
+equal a test row. For seed 42 these are one packet shape repeated, and it is
+that legitimate message. Keeping it instead (seed 42) changes the known-attack
+result for Random Forest (6.34% → 0.03%) but not the unseen one (6.52% → 6.48%),
+and does not help XGBoost. It memorises one exact delay; a slightly different
+delay still gets through. This is why the unseen attack is needed.
+
+**Feature hardening: no consistent benefit.** Trees barely change on attack
+success and lose about 0.003 F1; the MLP gets worse on the report set (known
+1.84% → 9.24%).
 
 ## O4 — Robustness vs accuracy vs cost
 
-Robustness = 100 − mean adaptive attack success (extended set, up to 800
-packets per class). Latency and size measured on Rasheed's Mac.
+Robustness = 100 − attack success, using the more successful of the two attacks
+in each seed (extended set). Speed and size measured on Rasheed's Mac.
 
 | Model | Clean F1 (base → def) | Robustness (base → def) | Latency/packet (def) | Size (def) |
 |---|---|---|---|---|
-| Random Forest | 0.8559 → 0.8571 | 89.06% → 93.24% | 3.246 ms | 42.2 MB |
-| XGBoost | 0.8673 → **0.8688** | 83.52% → **99.58%** | **0.106 ms** | 1.1 MB |
-| MLP | 0.8030 → 0.8011 | 17.60% → 90.14% | 0.162 ms | **0.12 MB** |
+| Random Forest | 0.8560 → 0.8566 | 89.15% → 93.52% (93.28-93.66) | 3.066 ms | 42.3 MB |
+| XGBoost | 0.8673 → **0.8678** | 83.52% → 93.26% (93.05-93.43) | **0.105 ms** | 1.1 MB |
+| MLP | 0.7987 → 0.7929 | 33.25% → 92.87% (88.39-95.11) | 0.169 ms | **0.12 MB** |
 
-Figure: `results/phase1/figures/o4_tradeoff.png`.
+Figure: `mac_run_20270102/o4_tradeoff.png`.
 
-**Deployment recommendation: XGBoost, adversarially trained.** Best clean
-accuracy, highest robustness after defence, 1.1 MB, 0.106 ms per packet.
-Random Forest is about 38× larger and 31× slower and stays less robust. The MLP
-is the smallest but has the lowest accuracy and robustness.
+**Recommendation: XGBoost, adversarially trained.** After defence the three are
+about equally robust, so accuracy and cost decide: XGBoost has the best clean F1,
+and is about 39 times smaller and 29 times faster than Random Forest.
 
 ## Answers to the research questions
 
 - **RQ1 (does detection survive an aware adversary?):** For the tree models,
   yes for dos, flood, bruteforce and slowite, and no for `malformed`. For the
-  neural network, no: about 81% mean evasion.
+  neural network, no: 55.51% mean evasion, 30.36% to 80.72% by seed.
 - **RQ2 (what perturbations preserve validity and function?):** added delay and
   payload padding on client-sent, variable-length packets; keep-alive on
   CONNECT (except SlowITe); QoS/retain with dependent fields. Encoded in
   `constraints.py`. Confirmation on a live broker is still to do.
-- **RQ3 (which defence works?):** adversarial training, strongly for XGBoost
-  and the MLP, partly for Random Forest, under adaptive re-attack and without
-  clean-accuracy cost. Feature hardening adds no consistent value.
-- **RQ4 (trade-off?):** adversarial training costs almost nothing in accuracy,
-  latency or size; XGBoost is the best operating point.
+- **RQ3 (which defence works?):** adversarial training, fully outside
+  `malformed` and partly within it. The remainder is a limit of per-packet
+  features, not of the training: those packets look like real traffic. Seeing
+  it would need information across packets (rates, sessions). That is untested
+  future work. Feature hardening adds no consistent value.
+- **RQ4 (trade-off?):** adversarial training costs the trees almost nothing in
+  accuracy, latency or size; XGBoost is the best operating point.
 
 ## Limits (state these plainly)
 
-- **Single run, one seed.** No confidence intervals on the attack or defence
-  rates yet.
+- **Three seeds, one split.** The ranges cover model, sampling and attack-list
+  variation, not a different train/test split, and are not confidence intervals.
+- **The attack list is fixed in advance.** It does not learn from the model's
+  answers, so a smarter attacker could do better.
 - **Validity ≠ effect.** The rules keep the perturbed packets legal MQTT; they
   do not show that a delayed or padded attack still harms the broker.
 - **Not yet checked on a live broker** (Mosquitto testbed pending; its script
