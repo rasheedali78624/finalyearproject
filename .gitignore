@@ -8,3 +8,6 @@ results/phase1/models/
 Datasets/
 *.pcap
 results/phase3/models/
+# Broker-test inputs hold real payloads from the dataset captures (repo is public)
+mosquitto_testbed/inputs/
+*.pcapng
