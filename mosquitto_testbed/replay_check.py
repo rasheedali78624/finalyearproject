@@ -351,7 +351,8 @@ async def run_all(data):
         for k, row in rows.items():
             raw = from_features(row, t.tag())
             jobs.append(dict(raw=raw, part="2 disguised", group=e["class"], item=i, model=e["model"], set=e["set"], version=k,
-                             feature_tcp_len=row["tcp.len"], single=rows["orig"]["tcp.len"] == rows["orig"]["mqtt.len"] + 2))
+                             feature_tcp_len=row["tcp.len"], single=rows["orig"]["tcp.len"] == rows["orig"]["mqtt.len"] + 1
+                             + len(length_bytes(int(rows["orig"]["mqtt.len"])))))
     await t.many(jobs, 50)
 
     for cls, plist in data["captured"].items():                  # one at a time: ids repeat
