@@ -16,6 +16,12 @@ produced.
 
 ---
 
+> **⚠️ After-defence numbers are provisional (1 Jan 2027).** The adversarial
+> training samples were made from *test* rows, and the defended models were then
+> measured on that same test set with the same candidate changes. All O3
+> after-defence figures and the defended O4 rows are likely optimistic and need
+> a re-run. O2 (before defence) is not affected. Details: `HANDOFF.md` section 0.
+
 ## What was corrected (16 Nov 2026)
 
 `src/o2_validity_audit.py` sorted every successful evasion of the 15 Nov run by
