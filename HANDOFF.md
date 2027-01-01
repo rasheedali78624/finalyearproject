@@ -13,6 +13,10 @@ was corrected and re-run on 2 Jan 2027 (section 0).
 
 ## 0. Start here: status, the corrected flaw, and the next step
 
+**2 Jan 2027, full system check: passed.** A clean clone with a fresh environment was run from start to
+finish on the Mac (O1-O4, audits, live broker, stronger attack, split checks). All 53 tables, 9,005
+values, equal the saved ones; timings were not compared. Commands: `HOW_TO_RUN.md`.
+
 **2 Jan 2027, chapter 5.** It reports the 1-second wait as the main O2 result, 60 seconds as the upper
 bound, and claims a working defence for XGBoost only. These follow audit section 7 and still need
 Dr. Bryan's approval. With waits of at most 1 s, adversarial training made the MLP *worse* on

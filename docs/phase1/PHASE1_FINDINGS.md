@@ -19,8 +19,8 @@ Libraries on the Mac: Python 3.14.2, numpy 2.5.4, pandas 3.0.6, scikit-learn
 - **MLP on Variant B: identical.**
 - **MLP on Variant A: different.** Test macro F1 is 0.5837 on the Mac against
   0.5410 in the cloud; CV is 0.5786 ± 0.0399 against 0.5716 ± 0.0302. The cloud
-  gave the same MLP result on two separate runs; the Mac has been run once so
-  far. The
+  gave the same MLP result on two separate runs, and so has the Mac (repeated
+  2 Jan 2027). The
   likely cause is tiny floating-point differences between Apple Silicon and Intel
   maths libraries: the MLP training on Variant A is unstable (it has the largest
   fold-to-fold spread of any model), so small differences grow. This is an

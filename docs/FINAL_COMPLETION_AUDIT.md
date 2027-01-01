@@ -259,7 +259,7 @@ main result is stated.
 
 | Item | Status |
 |---|---|
-| Code runs and results reproduce | Done |
+| Code runs and results reproduce | Done: clean-copy run on 2 January 2027, 53 of 53 tables identical (same Mac) |
 | Broker evidence | Done |
 | Results and discussion (chapter 5) | Drafted 2 January 2027; needs the student's reading and supervisor decisions 1 and 4 |
 | Implementation (chapter 4) and conclusion (chapter 6) | Not done |
