@@ -104,7 +104,8 @@ def check_o3_samples(d, names, seed=42):
         from_train = 0
         for a, c in zip(A, ay):
             src = (ytr == c) & (Xtr[:, fixed] == a[fixed]).all(1) & (Xtr[:, T] <= a[T] + 1e-12) \
-                & (Xtr[:, ML] <= a[ML]) & np.isclose(a[TL] - Xtr[:, TL], a[ML] - Xtr[:, ML])
+                & (Xtr[:, ML] <= a[ML]) & np.isclose(
+                    a[TL] - Xtr[:, TL], a[ML] - Xtr[:, ML] + ((a[ML] > 127) & (Xtr[:, ML] <= 127)))
             from_train += bool(src.any())
         in_test = sum((a + 0.0).tobytes() in test_keys for a in A)
         saved = joblib.load(P3.MODELS_OUT / f"{m}_def_report.joblib")
