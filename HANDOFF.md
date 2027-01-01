@@ -17,9 +17,9 @@ was corrected and re-run on 2 Jan 2027 (section 0).
 |---|---|
 | O1 baseline + overfitting check | Final. Reproduced on the Mac. |
 | O2 attack | Rules corrected, audit clean, run on the Mac. Table is seed 42; three-seed range in O3's `known_before`. |
-| O3 defence, O4 trade-off | **Corrected and re-run on the Mac, 2 Jan 2027, three seeds.** |
-| Mosquitto live-broker check | **Done, 2 Jan 2027** (`docs/phase2/BROKER_TEST_RESULTS.md`): 2,902 of 2,902 disguises accepted; 440 MLP ones fail if the real wait is included. |
-| Completion audit | `docs/FINAL_COMPLETION_AUDIT.md`. **Read it: it narrows three claims below** (MLP attack needs long waits; RF defence weak on `malformed`; near copies). |
+| O3 defence, O4 trade-off | **Corrected and re-run on the Mac, 2 Jan 2027, three seeds** (twice: the second time after two packet-rule fixes; use the second, `docs/phase2/mac_run_20270102_rulefix/`). |
+| Mosquitto live-broker check | **Done, 2 Jan 2027** (`docs/phase2/BROKER_TEST_RESULTS.md`): all 5,835 disguises accepted; 440 report-set MLP ones fail if the real wait is included. |
+| Completion audit | `docs/FINAL_COMPLETION_AUDIT.md`. **Read it: it narrows four claims** (MLP attack mostly needs long waits; MLP defence unreliable; RF defence weak on `malformed`; near copies). |
 | Report | Still the P1 proposal: results, discussion and conclusion chapters not written. |
 
 If you cannot open the repository, section 13 explains the experiments in full.
@@ -42,15 +42,19 @@ criticises in others.
 **Withdrawn, never quote:** the 16 Nov after-defence figures (XGBoost 0.39%, MLP
 6.64%, RF 6.79%, robustness 99.58%, defended F1 0.8688). O1 and O2 were not affected.
 
+Also withdrawn: the first 2 Jan 2027 figures for the **defended MLP** (1.84%, 0.00%
+outside `malformed`, robustness 92.87%), a lucky set of starts.
+
 **What the corrected run showed** (`docs/phase2/O2_O4_FINDINGS.md`): outside
-`malformed` the defence is complete (0.00%, report set). 186 of 574 `malformed`
+`malformed` the defence is complete for the **tree models** (0.00%, report set). For the MLP
+it fails on `bruteforce` in 4 of 10 random starts. 186 of 574 `malformed`
 attacker packets equal a legitimate packet except for timing, and that third is
 what still gets through the trees. Also: the undefended MLP varies a lot by seed
 (30.36% to 80.72%), so never quote 80.72% alone.
 
 ### Do this next, in order
 
-1. Rewrite and run the Mosquitto check (section 10).
+1. Get Dr. Bryan's decisions (audit section 7).
 2. Correct the submitted report (section 10) and write up the new results.
 3. Optional, only if Dr. Bryan asks: different train/test splits, MQTT-only run.
 
@@ -66,7 +70,8 @@ what still gets through the trees. Also: the undefended MLP varies a lot by seed
 - One-page meeting sheet: https://claude.ai/artifact/BWQjrdW4kKiYXnpC95pSmb
 - Longer update: https://claude.ai/artifact/H4eWNhSJ92Uwxu3nc4AbcE
 
-Updated 2 Jan 2027 with the corrected defence results.
+Updated 2 Jan 2027 with the corrected defence results, but **before** the rule-fix re-run:
+their defended-MLP figures and "0.00% for all three models" are out of date.
 
 ### Handing back
 
@@ -142,9 +147,8 @@ a defence. Four objectives:
 ## 6. What is done, with the key numbers
 
 O1 numbers are from cloud runs on verified-identical data, reproduced
-on the Mac (one exception: MLP on Variant A, 0.541 cloud vs 0.5837 Mac). **O2 numbers are from the Mac run of 16 Nov 2026 with corrected attack
-rules** (`docs/phase2/mac_run_20261116/`), **O3/O4 from 2 Jan 2027**
-(`docs/phase2/mac_run_20270102/`). The 15 Nov numbers (RF 4.9%,
+on the Mac (one exception: MLP on Variant A, 0.541 cloud vs 0.5837 Mac). **O2-O4 numbers
+are from the Mac re-run of 2 Jan 2027** (`docs/phase2/mac_run_20270102_rulefix/`). The 15 Nov numbers (RF 4.9%,
 XGBoost 29.3%, MLP 75.2%) are **withdrawn**: `src/o2_validity_audit.py` showed
 most of those evasions changed rows an attacker cannot reshape (bare TCP rows,
 broker replies, fixed-length packets). Never quote them.
@@ -155,21 +159,21 @@ broker replies, fixed-length packets). Never quote them.
 XGBoost 0.0050, MLP 0.0056, RF 0.0482 (`docs/phase1/OVERFITTING_CHECK.md`).
 
 **O2 (attacks):** only client-sent MQTT packets are attacked. Mean attack
-success over five classes, report set: **RF 10.83%, XGBoost 16.48%, MLP
+success over five classes, report set: **RF 10.62%, XGBoost 16.48%, MLP
 80.72%**. For the tree models this is almost all the `malformed` class (RF
-51.22%, XGBoost 82.04%); without `malformed` the means are RF 0.73%, XGBoost
+50.17%, XGBoost 82.04%); without `malformed` the means are RF 0.74%, XGBoost
 0.09%, MLP 76.21%. Always give both. These are seed 42. Over three seeds the MLP
 is **55.51% (30.36-80.72)**; quote it with that range. `docs/phase2/O2_O4_FINDINGS.md`.
 
-**O3 (defence), 2 Jan 2027, three seeds, report set, known changes:** RF 10.73%
-→ 6.35%, XGBoost 16.48% → 6.60%, MLP 55.51% → 1.84%; without `malformed` 0.00%
-for all three. New changes the defence never saw: 4.36%, 6.64%, 1.91%. The MLP
-is not the most robust: it misses about a third of `malformed` with no attack.
+**O3 (defence), 2 Jan 2027, three seeds, report set, known changes:** RF 10.52%
+→ 6.34%, XGBoost 16.48% → 6.62%, MLP 55.51% → 7.78% (0.11-18.32); without `malformed`
+0.00% for RF and XGBoost, 7.59% (0.00-22.77) for the MLP. New changes the defence never
+saw: 4.50%, 6.65%, 7.85%. Stronger attack, MLP, ten seeds: 52.02% → 14.04% (0.11-28.09).
 Feature hardening gives no consistent benefit.
 
 **O4 (trade-off):** XGBoost adversarially trained is the best operating point:
-clean F1 0.8678, robustness 93.26% (RF 93.52%, MLP 92.87%), 1.1 MB, 0.105
-ms/packet. Figure `docs/phase2/mac_run_20270102/o4_tradeoff.png`.
+clean F1 0.8679, robustness 93.25% (RF 93.52%, MLP 84.95%), 1.1 MB, 0.105
+ms/packet. Figure `docs/phase2/mac_run_20270102_rulefix/o4_tradeoff.png`.
 
 ## 7. File map (`src/`)
 
@@ -187,6 +191,8 @@ ms/packet. Figure `docs/phase2/mac_run_20270102/o4_tradeoff.png`.
 | `sensitivity_checks.py` | class-weighting + memorisation/ambiguity checks |
 | `overfitting_check.py` | train vs test score per model (panel's overfitting comment); findings in `docs/phase1/OVERFITTING_CHECK.md` |
 | `constraints.py` | **O2/O3 shared**: constraint set + protocol-validity checker |
+| `test_constraints.py` | quick checks of those rules (1 s); run after any change to them |
+| `independent_checks.py` | separately written checks of data, O1, O3, O4 and a stronger attack (`--only E --seeds 42,43,44`) |
 | `o2_validity_audit.py` | sorts saved evasions by packet type (attacker-sent / broker reply / bare TCP / impossible length); run after every O2 run |
 | `phase2_attacks.py` | **O2** attack + evaluation |
 | `phase3_defence.py` | **O3** adversarial training (samples from training rows only) + re-attack, 3 seeds |
@@ -258,13 +264,21 @@ Outputs go to `results/phaseN/tables`, `results/phase1/figures`, `results/phase1
 
 ## 12. Session log (newest first; add an entry before handing back)
 
+- **2 Jan 2027 (rule fixes and re-run).** Fixed the two defects from the audit (second
+  length byte; header fields rewritten when not asked) plus the 2-byte message ID for
+  QoS 0 to 1. Re-ran O2-O4, the audit, look-alike check, independent checks and broker test
+  on the Mac. O2 moved in one cell (RF `malformed` 51.22 → 50.17%); trees in O3/O4 barely
+  moved. **The defended MLP moved a lot (1.84 → 7.78%)**, so it was repeated with ten
+  seeds: `bruteforce` still evades in 4 of 10. Old results:
+  `results/old_before_rule_fix_20270102/` on the Mac. Next: Dr. Bryan's decisions, then the
+  report.
 - **2 Jan 2027 (completion audit).** Found the official rubric on the Mac (August 2025
   briefing). Added `src/independent_checks.py`; ran it on the real data. O1 reproduces to
   4 decimals; defended models rebuild identically; outside `malformed` the defence still
   gives 0.00% against about 2,240 tries per packet. New: MLP attack success falls from 73.58% to
   10.58% if the extra wait is at most 1 s; defended RF on `malformed` is 49.83% under the
   stronger attack (50.17% undefended); 27.85% of test rows are near copies. Two small code
-  defects found, neither changes a score, **not yet fixed**. Broker test rewritten. Ten
+  defects found, neither changes a score (fixed later the same day). Broker test rewritten. Ten
   references need correcting. The broker test was then run (see section 0);
   it also showed that the length-byte defect touches no saved evasion. Next: fix the two
   defects and re-run
@@ -315,9 +329,9 @@ Attack success before defence, report set, seed 42:
 | dos (1,200) | 0% | 0% | 97.50% |
 | flood (68) | 2.94% | 0% | 7.35% |
 | bruteforce (280) | 0% | 0.36% | 100% |
-| malformed (566-574) | 51.22% | 82.04% | 98.76% |
+| malformed (566-574) | 50.17% | 82.04% | 98.76% |
 | slowite (125) | 0% | 0% | 100% |
-| mean of 5 | 10.83% | 16.48% | 80.72% |
+| mean of 5 | 10.62% | 16.48% | 80.72% |
 
 The MLP column is its worst seed: over three seeds its dos figure runs from 0% to
 97.50% and slowite from 0% to 100%.
@@ -329,11 +343,12 @@ the same changes (*known*) and with new values (*unseen*). Three seeds.
 
 | Model | Known, before → after | Unseen, before → after | End-to-end miss (unseen) | Clean macro F1 |
 |---|---|---|---|---|
-| RF | 10.73% → 6.35% | 7.30% → 4.36% | 4.36% | 0.8560 → 0.8562 |
-| XGBoost | 16.48% → 6.60% | 10.52% → 6.64% | 6.72% | 0.8673 → 0.8666 |
-| MLP | 55.51% → 1.84% | 52.49% → 1.91% | 7.95% | 0.7988 → 0.7953 |
+| RF | 10.52% → 6.34% | 7.23% → 4.50% | 4.50% | 0.8560 → 0.8569 |
+| XGBoost | 16.48% → 6.62% | 10.52% → 6.65% | 6.72% | 0.8673 → 0.8673 |
+| MLP | 55.51% → 7.78% | 52.49% → 7.85% | 14.02% | 0.7988 → 0.7955 |
 
-Everything left is `malformed`. One message shape (PUBLISH, `mqtt.len` 12,
+The MLP's defence is unstable: in 4 of 10 random starts `bruteforce` still gets through.
+For the trees, everything left is `malformed`. One message shape (PUBLISH, `mqtt.len` 12,
 `tcp.len` 14) is sent by real clients about once a second and by the attack about
 every 0.0025 s. 186 of 574 attacker packets have it. If the attacker waits about
 a second, the packet looks like a real one on all 20 features. This is a limit of
@@ -344,9 +359,9 @@ is untested, so call it future work.
 
 | Model | Clean F1 | Robustness | Size | Time per packet |
 |---|---|---|---|---|
-| XGBoost | 0.8678 | 93.26% | 1.1 MB | 0.105 ms |
-| RF | 0.8566 | 93.52% | 42.3 MB | 3.066 ms |
-| MLP | 0.7929 | 92.87% | 0.12 MB | 0.169 ms |
+| XGBoost | 0.8679 | 93.25% | 1.1 MB | 0.105 ms |
+| RF | 0.8565 | 93.52% | 42.3 MB | 3.126 ms |
+| MLP | 0.7940 | 84.95% | 0.12 MB | 0.164 ms |
 
 **What Prof. Yamani said at the P1 viva (26 Aug 2026)**
 - The scope is "a bit ambitious for master coursework": prioritise, "choose 3

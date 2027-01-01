@@ -13,14 +13,17 @@ submit, mainly because the report is still the P1 proposal: it has no
 implementation, results, discussion or conclusion chapters, and 40 of the 60 P2
 marks are given for the report.
 
-Three findings need different wording from what has been said so far:
+Four findings need different wording from what has been said so far:
 
-1. The neural network's large O2 figure depends on the attacker waiting more than
-   a second, often a minute, before each packet. That is not a working flood or
-   password-guessing attack.
-2. The Random Forest defence does almost nothing for `malformed` once the attacker
+1. Most of the neural network's large O2 figure depends on the attacker waiting more than
+   a second, often a minute, before each packet. That is not a working flood. Capped at
+   one second it drops from 52.02% to 13.98% (ten starts).
+2. **The neural network's defence is unreliable.** With ten random starts, password
+   guessing (`bruteforce`) still gets through in four. The earlier "0.00% outside
+   `malformed` for all three models" holds only for the two tree models.
+3. The Random Forest defence does almost nothing for `malformed` once the attacker
    tries harder.
-3. "Leak-free" is true only for exact copies. Most non-DoS test packets have a
+4. "Leak-free" is true only for exact copies. Most non-DoS test packets have a
    near-twin in training that differs only in timing.
 
 ## 2. Official requirements
@@ -48,10 +51,10 @@ newer rubric or timeline may exist.
 |---|---|---|---|---|---|
 | O1: implement models on public MQTT dataset**s**, baseline performance | P1 report 1.4 | Three models, one dataset | Retrained in this audit, identical to 4 decimals | **Partially satisfied** | Small baseline on MQTT-IoT-IDS2020, or amend the wording (decision 3) |
 | O2: attacks that keep protocol validity **and attack functionality**; measure impact | P1 report 1.4 | Attack done. Validity confirmed by a real broker. Functionality not protected against long waits | Sections 4.2, 4.5 | **Partially satisfied** | Report by waiting time |
-| O3: constraint-aware defence under adaptive re-attack | P1 report 1.4 | Adversarial training, known and unseen re-attack, three seeds | Section 4.3 | **Fully satisfied**, with a narrower claim for Random Forest | Report the stronger attack beside the standard one |
+| O3: constraint-aware defence under adaptive re-attack | P1 report 1.4 | Adversarial training, known and unseen re-attack, three seeds | Section 4.3 | **Fully satisfied** as an evaluation; the defence itself works for the trees only | Report the stronger attack and the ten starts |
 | O4: robustness, accuracy, efficiency trade-off | P1 report 1.4 | Table and figure | Recomputed from O3, identical | **Fully satisfied** | State that latency was measured on a laptop |
 | Cross-dataset validation, "a deliverable of phase one" | P1 report ch. 3 and abstract | Not done | - | **Not satisfied** | Decision 3 |
-| Every adversarial sample replayed on Mosquitto; protocol validity rate | P1 report 3.6, Table 3.6 | Every seed-42 report-set disguise sent to Mosquitto 2.1.4 | `docs/phase2/BROKER_TEST_RESULTS.md` | **Fully satisfied** for that set | Report the rate with and without the wait |
+| Every adversarial sample replayed on Mosquitto; protocol validity rate | P1 report 3.6, Table 3.6 | Every seed-42 disguise, both sets, sent to Mosquitto 2.1.4 | `docs/phase2/BROKER_TEST_RESULTS.md` | **Fully satisfied** for seed 42 | Report the rate with and without the wait |
 | Hyperparameters chosen on a validation partition | P1 report ch. 3 | Library defaults used | `src/models.py` | **Not satisfied** | State plainly that defaults were used, and why |
 | An established adversarial ML library | P1 report ch. 3 | Own constrained search | `src/phase2_attacks.py` | **Not satisfied** | Explain: those libraries do not enforce MQTT rules |
 | Testbed in virtual machines | P1 report ch. 3 | Local broker, raw sockets | `mosquitto_testbed/` | **Partially satisfied** | Amend the text |
@@ -107,30 +110,45 @@ Attack success (%), dense search of about 2,240 versions per PUBLISH packet inst
 In the project's saved MLP evasions the median added wait is 60 s for `dos` and
 `bruteforce`. Packets sent a minute apart are valid MQTT but no longer a flood.
 **O2's 80.72% (seed 42) and 55.51% (three seeds) are protocol-valid rates, not rates
-for a working attack.** With waits of at most one second, attacks other than
-`malformed` almost never get through any model.
+for a working attack.**
+
+Over ten random starts (seeds 42-51) the undefended MLP averages 52.02% (31.20-82.14) with
+waits up to 60 s and 13.98% (5.24-28.85) with waits of at most 1 s. With short waits,
+attacks other than `malformed` almost never get through the tree models. *Correction:* an
+earlier version said "any model", from seed 42 alone. In 3 of 10 starts about 91% of
+`bruteforce` evades the undefended MLP even with waits of at most 1 s.
 
 ### 4.3 O3: does the defence survive a stronger attacker?
 
-| Defended model (60 s limit) | Project's attack, seeds 42-44 | Stronger attack, seed 42 | Stronger, without `malformed` |
-|---|---|---|---|
-| Random Forest | 10.73 -> 6.35 | 10.62 -> **9.97** | 0.74 -> 0.00 |
-| XGBoost | 16.48 -> 6.60 | 16.48 -> 6.65 | 0.09 -> 0.00 |
-| MLP | 55.51 -> 1.84 | 73.58 -> 0.52 | 67.28 -> 0.00 |
+After the rule fixes, attack success (%), waits up to 60 s:
 
-- The central claim holds: outside `malformed`, 0.00% for all three models.
-- **Random Forest on `malformed` goes only from 50.17% to 49.83%.** The improvement
-  reported earlier came mostly from the small search budget.
+| Model | Project's attack, seeds 42-44 | Stronger attack | Stronger, without `malformed` |
+|---|---|---|---|
+| Random Forest | 10.52 -> 6.34 | 10.63 -> 9.27 (7.80-10.03), 3 seeds | 0.74 -> 0.00 |
+| XGBoost | 16.48 -> 6.62 | 16.48 -> 6.66 (6.65-6.69), 3 seeds | 0.09 -> 0.00 |
+| MLP | 55.51 -> 7.78 (0.11-18.32) | 52.02 -> 14.04 (0.11-28.09), **10 seeds** | 44.40 -> 9.08 (0.00-22.77) |
+
+- Outside `malformed` the **tree models** reach 0.00% in every seed.
+- **The neural network does not.** In 4 of 10 starts (seeds 42, 45, 47, 50) at least 90% of
+  `bruteforce` still evades it. The first run showed 0.00% because its three starts
+  happened to be good ones; a tiny change in the training samples flipped seed 42.
+- **Random Forest on `malformed` goes only from 50.23% to 46.34% (39.02-50.17).** The
+  improvement reported earlier came mostly from the small search budget.
 - No defence sample equals a test row, no identical packet is on both sides of any
   training part, and rebuilt defended models agree with the saved ones on 100.00% of
   test rows.
 
-### 4.4 Two small defects
+### 4.4 Two small defects (both fixed and re-run on 2 January 2027)
+
+The fixed rules are tested by `src/test_constraints.py`. O2 changed in one cell of 30
+(Random Forest, `malformed`, 51.22 -> 50.17%), which now equals the separately written
+attack. The re-run is also what exposed the neural network's instability in 4.3. Old
+results are kept on the Mac in `results/old_before_rule_fix_20270102/`.
 
 | Defect | Size | Effect | Action |
 |---|---|---|---|
-| Padding that takes a packet from 127 bytes or less to more than 127 needs a second length byte (MQTT 3.1.1, 2.2.3); `constraints.py` does not count it | **No saved evasion crosses that line** | None | Fix, so that a future run cannot |
-| For PUBLISH, `apply_perturbation` also rewrites `dupflag`, `msgid` and `hdrflags` so they agree; a `malformed` packet can be repaired this way | 6 RF and 6 MLP evasions, `malformed` only | Negligible | Leave header fields alone in the report set; one confirming re-run |
+| Padding that takes a packet from 127 bytes or less to more than 127 needs a second length byte (MQTT 3.1.1, 2.2.3); `constraints.py` does not count it | **No saved evasion crosses that line** | None | Fixed. Turning QoS 0 into 1 now also adds the 2-byte message ID |
+| For PUBLISH, `apply_perturbation` also rewrites `dupflag`, `msgid` and `hdrflags` so they agree; a `malformed` packet can be repaired this way | 6 RF and 6 MLP evasions, `malformed` only | Negligible | Fixed: header fields change only when QoS or retain does |
 
 *Correction:* the first version of this audit said 1,168 MLP evasions were one byte
 short. That was wrong: it counted packets that were already longer than 127 bytes.
@@ -140,7 +158,8 @@ short. That was wrong: it counted packets that were already longer than 127 byte
 Run on 2 January 2027 on Mosquitto 2.1.4; details in `docs/phase2/BROKER_TEST_RESULTS.md`.
 
 - All controls behaved: 10 valid accepted, 10 invalid not.
-- **Protocol validity rate: 2,902 of 2,902 (100%)**, sent without the added wait.
+- **Protocol validity rate: 2,896 of 2,896 report-set and 2,939 of 2,939 extended-set
+  disguises (100%)**, sent without the added wait. Repeated after the rule fixes.
 - With the real wait, 440 MLP disguises (20.57%) exceed the broker's limit of about 30 s
   of silence before login. This supports decision 1: the 60 s result is an upper bound.
   Mosquitto 2.0.18 still accepted a login after 60 s, so the limit is version-dependent.
@@ -153,9 +172,13 @@ Run on 2 January 2027 on Mosquitto 2.1.4; details in `docs/phase2/BROKER_TEST_RE
 |---|---|---|
 | O1 ranking | XGBoost is best | XGBoost and Random Forest are close; the order depends on the split |
 | Variant B | leak-free | free of exact copies; 27.85% of test rows have a near copy |
-| O2, MLP | 80.72% evade | 55.51% over three seeds (30.36-80.72) if the attacker may wait up to 60 s; about 11% (seed 42) if at most 1 s |
-| O3, Random Forest | 10.73 -> 6.35% | true for 120 tries; 10.62 -> 9.97% for the stronger attack |
-| O3, all models | 0.00% outside `malformed` | unchanged, confirmed by the stronger attack |
+| O2, MLP | 80.72% evade | 55.51% over three seeds (30.36-80.72) if the attacker may wait up to 60 s; 13.98% (5.24-28.85, ten seeds, stronger attack) if at most 1 s |
+| O2, Random Forest on `malformed` | 51.22% | 50.17% |
+| O3, Random Forest | 10.73 -> 6.35% | 10.52 -> 6.34% for 120 tries; 10.63 -> 9.27% for the stronger attack |
+| O3, XGBoost | 16.48 -> 6.60% | 16.48 -> 6.62%, the same under the stronger attack |
+| O3, MLP | 55.51 -> 1.84% | 55.51 -> 7.78% (three seeds); 52.02 -> 14.04% (ten seeds, stronger attack) |
+| O3, outside `malformed` | 0.00% for all three models | 0.00% for the tree models only; the MLP fails on `bruteforce` in 4 of 10 starts |
+| O4, robustness after defence | 93.52 / 93.26 / 92.87% | RF 93.52, XGBoost 93.25, **MLP 84.95%** (76.58-90.14) |
 | November post-defence figures | - | withdrawn, do not use |
 
 ## 6. Related work
@@ -202,7 +225,7 @@ Nwachukwu-Nwokeafor is not in Crossref, so treat it as a weak source.
 | 1 | How to state the O2 result | 4.2 | Showing both limits is honest and meets "attack functionality" | The headline number shrinks | Report 1 s as the main result, 60 s as the upper bound |
 | 2 | O2-O4 on all rows or MQTT rows only | 99.89% of label conflicts are bare TCP rows | MQTT-only is cleaner | Everything would be re-run and re-explained | Keep all rows; attacks already touch MQTT packets only. Show MQTT-only O1 as a side table |
 | 3 | MQTT-IoT-IDS2020 | O1 says "datasets"; the P1 report promised it; files already on the Mac | Closes a written promise | Only brute force overlaps, so cross-testing says little | One small O1 baseline on it, no attacks, and say why |
-| 4 | Random Forest claim | 4.3 | - | - | Report both attacks; do not claim it is hardened for `malformed` |
+| 4 | Random Forest and MLP claims | 4.3 | - | - | Report both attacks; claim a working defence for XGBoost only, and report the MLP as unstable |
 | 5 | The four Phase 1 choices (headline framing, class weighting, dropping `mqtt.msg`, the small `flood` class) | `docs/phase1/PHASE1_FINDINGS.md` | Already applied | - | Confirm as they are |
 | 6 | Framing | 4.2, 4.3 | "How much of the reported risk is real for MQTT?" fits the evidence | Less dramatic | Adopt |
 
@@ -213,14 +236,15 @@ main result is stated.
 
 | Item | Needed? | Time on the Mac |
 |---|---|---|
-| O2-O4 after fixing 4.4 | Yes, once, old results kept | about a quarter of an hour |
-| Stronger attack for seeds 43 and 44 | Recommended | minutes |
+| O2-O4 after fixing 4.4 | **Done** | 8 min |
+| Stronger attack for more seeds | **Done**: trees 42-44, MLP 42-51 | 4 min |
+| Broker test on the new disguises | **Done** | 7 min |
 | O1 | No: reproduced exactly | - |
 | MQTT-IoT-IDS2020 baseline | If decision 3 is approved | not measured |
 
 ## 9. Order of work
 
-1. ~~Broker test~~ (done), then the two small fixes and one confirming re-run.
+1. ~~Broker test, the two small fixes, one confirming re-run~~ (done).
 2. Supervisor decisions 1-6.
 3. Report: new chapters 4-6, correct chapters 1-3 and the abstract, from the final P1
    Word file, saved as a new file.
