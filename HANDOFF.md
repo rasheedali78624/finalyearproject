@@ -21,6 +21,8 @@ was corrected and re-run on 2 Jan 2027 (section 0).
 | Mosquitto live-broker check | Not run; script needs a rewrite first. |
 | Report corrections | Not done. |
 
+If you cannot open the repository, section 13 explains the experiments in full.
+
 ### The defence flaw: found 1 Jan 2027, fixed, re-run 2 Jan 2027
 
 **What was wrong.** The adversarial training samples were made from Variant B
@@ -57,7 +59,7 @@ what still gets through the trees. Also: the undefended MLP varies a lot by seed
   decided? Nothing has been recorded since 18 Nov.
 - What is the final submission date?
 
-### Documents he may be studying from (claude.ai, private to him)
+### Rasheed's own documents (claude.ai, private; another AI may not open them)
 
 - Study notes: https://claude.ai/artifact/3hHV9tkuZ2SneeYvbfxhTF
 - One-page meeting sheet: https://claude.ai/artifact/BWQjrdW4kKiYXnpC95pSmb
@@ -78,14 +80,15 @@ are new and from which run, what is still open. Commit and push.
   Malaya. Supervisor **Dr. Bryan Raj** (meets Mondays). Panel examiner **Prof.
   Dr. Mohd Yamani Idna Idris** (IoT, pattern recognition, adversarial ML).
 - **Not a strong programmer.** Explain what code does in plain words. Walk
-  through one step at a time; he stalls when given a menu of open choices, so
-  recommend one clear path. He learns by doing, then running it himself.
-- **He must be able to defend every number.** He was previously penalised for
-  presenting figures and citations he had not verified. So: **never fabricate,
+  through one step at a time; a menu of open choices stalls them, so recommend one
+  clear path. They learn by doing, then running it themselves.
+- **Rasheed must be able to defend every number.** They were previously penalised
+  for presenting figures and citations they had not verified. So: **never fabricate,
   estimate or placeholder a number.** Every figure must come from code that ran.
   Label anything uncertain as uncertain. Teaching examples must be marked as
   invented ("pretend numbers").
-- He wants reasoning shown, pushes back, and that is welcome.
+- They want reasoning shown, push back, and that is welcome.
+- They get anxious before meetings. Short, simple, one-page material helps most.
 
 ## 2. Hard constraints (do not break)
 
@@ -212,7 +215,7 @@ Outputs go to `results/phaseN/tables`, `results/phase1/figures`, `results/phase1
 ## 9. Documents to read (in order)
 
 1. `docs/phase1/study_guide.html` — plain-language guide to the whole project
-   (also a private web page; ask Rasheed for the link if needed).
+   (written for Phase 1; it predates the final O2-O4 results).
 2. `docs/phase1/PHASE1_FINDINGS.md`, `STEP2_FINDINGS.md`, `TASK1_FINDINGS.md`.
 3. `docs/PROJECT_DIRECTION_REVIEW.md` — what to change after Phase 1.
 4. `docs/phase2/CONSTRAINT_TABLE.md` — the 20-feature constraint table.
@@ -235,7 +238,7 @@ Outputs go to `results/phaseN/tables`, `results/phase1/figures`, `results/phase1
 - Mosquitto validity check: not run. `mosquitto_testbed/replay_check.py` counts a
   packet as accepted once sent, without waiting for the broker's reply; rewrite
   it before use. Mosquitto is not yet installed on the Mac (`brew install mosquitto`).
-- O2 is a single-seed run; O3/O4 now repeat over three seeds (range, not a
+- The O2 per-class table is a single-seed run; O3/O4 now repeat over three seeds (range, not a
   confidence interval).
 - Bare TCP rows are excluded from the attack (sender unknown); tell Dr. Bryan.
 - Report corrections needed (see `CONSTRAINT_TABLE.md` and direction review):
@@ -254,11 +257,97 @@ Outputs go to `results/phaseN/tables`, `results/phase1/figures`, `results/phase1
 
 ## 12. Session log (newest first; add an entry before handing back)
 
-- **2 Jan 2027.** Corrected O3/O4 run on Rasheed's Mac (through a connection he
-  approved). Added `o3_overlap_check.py`. Findings and his three documents updated.
+- **2 Jan 2027.** Corrected O3/O4 run on Rasheed's Mac (through a connection they
+  approved). Added `o3_overlap_check.py`. Findings and the three documents updated.
 - **1 Jan 2027.** Handoff refreshed. Found the O3/O4 test-row flaw (section 0)
   by code reading. Then fixed the code.
 - **18 Nov 2026.** Study notes written. Rasheed had not met Dr. Bryan on 16 Nov;
   planned to on 23 Nov.
 - **16 Nov 2026.** Overfitting check added. O2 audit found unrealistic evasions;
   attack rules fixed; O2-O4 re-run on the Mac; 15 Nov numbers withdrawn.
+
+## 13. The whole project explained without the repository
+
+**The setting.** MQTT is the lightweight messaging protocol many IoT devices use.
+Clients send messages to a central broker. MQTTset is a public, simulated dataset
+of such traffic (eight sensors) with one label per packet.
+
+**Words used here**
+- **Macro F1:** the F1 score averaged over classes, each class counting equally.
+- **Evasion:** changing an attack packet so a trained detector calls it
+  legitimate. (Poisoning, corrupting the training data, is out of scope.)
+- **Grey-box:** the attacker knows the features and can see the detector's
+  answers, but does not have the model.
+- **Attack success:** of the attack packets the detector catches, the share that
+  can be disguised as legitimate. Packets it misses anyway are not counted; the
+  *end-to-end miss rate* counts those too.
+
+**O1.** The published split repeats 69.59% of its test rows in training. Variant
+B removes duplicates and keeps identical packets on one side (76,276 train,
+32,697 test). Models: Random Forest (100 trees), XGBoost, MLP (64, 32), balanced
+class weights. 37.46% of rows are bare TCP with no MQTT content, and many carry
+conflicting labels, which limits any model's score.
+
+**O2, the attacker's rules** (`constraints.py`)
+- Only packets a client sends: CONNECT, PUBLISH, PUBREL, SUBSCRIBE, UNSUBSCRIBE,
+  PINGREQ, DISCONNECT. Never broker replies or bare TCP rows.
+- *Report* set: add delay (up to 60 s), add padding where length can vary
+  (`tcp.len` moves by the same amount), change keep-alive on CONNECT, except for
+  slowite, which depends on it. *Extended* set: also QoS and retain on PUBLISH.
+- Up to 120 tries per packet, up to 1,200 packets per class.
+
+Attack success before defence, report set, seed 42:
+
+| Class (packets) | RF | XGBoost | MLP |
+|---|---|---|---|
+| dos (1,200) | 0% | 0% | 97.50% |
+| flood (68) | 2.94% | 0% | 7.35% |
+| bruteforce (280) | 0% | 0.36% | 100% |
+| malformed (566-574) | 51.22% | 82.04% | 98.76% |
+| slowite (125) | 0% | 0% | 100% |
+| mean of 5 | 10.83% | 16.48% | 80.72% |
+
+The MLP column is its worst seed: over three seeds its dos figure runs from 0% to
+97.50% and slowite from 0% to 100%.
+
+**O3, the defence.** Split the training data in three; train on two parts, attack
+the third; repeat for each part. Add the successful disguises to the training
+data with their true label and retrain. Attack the new model on the test set with
+the same changes (*known*) and with new values (*unseen*). Three seeds.
+
+| Model | Known, before → after | Unseen, before → after | End-to-end miss (unseen) | Clean macro F1 |
+|---|---|---|---|---|
+| RF | 10.73% → 6.35% | 7.30% → 4.36% | 4.36% | 0.8560 → 0.8562 |
+| XGBoost | 16.48% → 6.60% | 10.52% → 6.64% | 6.72% | 0.8673 → 0.8666 |
+| MLP | 55.51% → 1.84% | 52.49% → 1.91% | 7.95% | 0.7988 → 0.7953 |
+
+Everything left is `malformed`. One message shape (PUBLISH, `mqtt.len` 12,
+`tcp.len` 14) is sent by real clients about once a second and by the attack about
+every 0.0025 s. 186 of 574 attacker packets have it. If the attacker waits about
+a second, the packet looks like a real one on all 20 features. This is a limit of
+judging one packet at a time. Using information across packets might help; that
+is untested, so call it future work.
+
+**O4, defended models, extended set**
+
+| Model | Clean F1 | Robustness | Size | Time per packet |
+|---|---|---|---|---|
+| XGBoost | 0.8678 | 93.26% | 1.1 MB | 0.105 ms |
+| RF | 0.8566 | 93.52% | 42.3 MB | 3.066 ms |
+| MLP | 0.7929 | 92.87% | 0.12 MB | 0.169 ms |
+
+**What Prof. Yamani said at the P1 viva (26 Aug 2026)**
+- The scope is "a bit ambitious for master coursework": prioritise, "choose 3
+  firsts" of the five models; three defences is "a lot". Done: three models, one
+  main defence, one secondary.
+- Study the data again: is it labelled, is it balanced, does it cover evasion?
+  Done: one label column; about 270:1 imbalance, so macro F1; the dataset has no
+  evasion, so the code creates it.
+- Others' very good results may be overfitting; explain how to reduce it. Done:
+  leak-free split and the train-test gap check.
+- He also asked about evasion versus poisoning, and why grey-box.
+
+**Limits to state openly:** one simulated dataset; three seeds but one
+train/test split; a fixed list of attack changes that does not learn from the
+model's answers; valid packets are not proven to still harm a broker; no
+live-broker test yet; `flood` rests on 68 packets.
