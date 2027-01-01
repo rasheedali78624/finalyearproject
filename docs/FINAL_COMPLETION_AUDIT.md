@@ -1,0 +1,223 @@
+# Final completion audit
+
+**Started 2 January 2027 (Malaysia time).** Stage reached: initial assessment (stages 1-7).
+Implementation work (stage 8) has started only where it was safe and reversible.
+
+**Status words.** *Fully satisfied* / *Partially satisfied* / *Not satisfied* /
+*Cannot yet be verified* / *Not applicable*.
+
+## 1. Short answer
+
+The experiments are sound and reproduce exactly. The project is **not** ready to
+submit, mainly because the report is still the P1 proposal: it has no
+implementation, results, discussion or conclusion chapters, and 40 of the 60 P2
+marks are given for the report.
+
+Three findings need different wording from what has been said so far:
+
+1. The neural network's large O2 figure depends on the attacker waiting more than
+   a second, often a minute, before each packet. That is not a working flood or
+   password-guessing attack.
+2. The Random Forest defence does almost nothing for `malformed` once the attacker
+   tries harder.
+3. "Leak-free" is true only for exact copies. Most non-DoS test packets have a
+   near-twin in training that differs only in timing.
+
+## 2. Official requirements
+
+Source: *Briefing for Research Project*, August 2025 (rubrics on slides 9-11), held
+by the student, not in this repository. **No 2026/27 version has been seen**, so a
+newer rubric or timeline may exist.
+
+| Requirement | Source document | Current implementation | Evidence | Status | Required action |
+|---|---|---|---|---|---|
+| Report: elaborate clearly on the implementation, consistently throughout (15) | P2 supervisor rubric 1 | Code complete; report has no implementation chapter | `src/`; P1 report has chapters 1-3 only | **Not satisfied** | Write chapter 4 |
+| Report: present and justify the project, discuss and interpret the results, objectives achieved (20) | P2 supervisor rubric 2 | Results exist in notes, not in the report | `docs/phase2/O2_O4_FINDINGS.md`, section 4 below | **Not satisfied** | Write chapters 5 and 6 |
+| Report: structured, in the required format (5) | P2 supervisor rubric 3; UM thesis guidelines 2021 | P1 format corrected after the supervisor's ten comments | P1 final report | **Partially satisfied** | Keep the format, extend to all chapters, Malay abstract, new declaration |
+| Presentation: present and justify the project (8) | P2 panel rubric 1 | P1 slides only | P1 slide deck | **Not satisfied** | New 20-minute deck |
+| Presentation: present and discuss the project output (8) | P2 panel rubric 2 | Result tables and figures exist | `results/` on the student's Mac | **Partially satisfied** | Put corrected results in the deck |
+| Presentation: objectives met, clearly presented and analysed (4) | P2 panel rubric 3 | See section 3 | Section 3 | **Partially satisfied** | Close the O1 and O2 gaps |
+| 10,000-30,000 words, main text | Briefing | About 8,000 words | P1 report | **Not satisfied** | Follows from the new chapters |
+| Turnitin report | Briefing | None for P2 | - | **Cannot yet be verified** | Student runs it on the final report |
+| Supervisor signature, upload, e-mail | Briefing | - | - | **Cannot yet be verified** | Student, after the presentation |
+| P1 rubric (proposal) | Briefing | Completed September 2026 | P1 submission | **Not applicable** | None |
+
+## 3. Objectives and promises made in the P1 report
+
+| Requirement | Source document | Current implementation | Evidence | Status | Required action |
+|---|---|---|---|---|---|
+| O1: implement models on public MQTT dataset**s**, baseline performance | P1 report 1.4 | Three models, one dataset | Retrained in this audit, identical to 4 decimals | **Partially satisfied** | Small baseline on MQTT-IoT-IDS2020, or amend the wording (decision 3) |
+| O2: attacks that keep protocol validity **and attack functionality**; measure impact | P1 report 1.4 | Attack done. Validity checked with our own rules only. Functionality ignored for timing | Sections 4.2, 4.5 | **Partially satisfied** | Report by waiting time; run the broker test on the real packets |
+| O3: constraint-aware defence under adaptive re-attack | P1 report 1.4 | Adversarial training, known and unseen re-attack, three seeds | Section 4.3 | **Fully satisfied**, with a narrower claim for Random Forest | Report the stronger attack beside the standard one |
+| O4: robustness, accuracy, efficiency trade-off | P1 report 1.4 | Table and figure | Recomputed from O3, identical | **Fully satisfied** | State that latency was measured on a laptop |
+| Cross-dataset validation, "a deliverable of phase one" | P1 report ch. 3 and abstract | Not done | - | **Not satisfied** | Decision 3 |
+| Every adversarial sample replayed on Mosquitto; protocol validity rate | P1 report 3.6, Table 3.6 | Test rewritten and proven on controls; not yet run on the real packets | `mosquitto_testbed/` | **Not satisfied** | Install Mosquitto on the Mac, run it |
+| Hyperparameters chosen on a validation partition | P1 report ch. 3 | Library defaults used | `src/models.py` | **Not satisfied** | State plainly that defaults were used, and why |
+| An established adversarial ML library | P1 report ch. 3 | Own constrained search | `src/phase2_attacks.py` | **Not satisfied** | Explain: those libraries do not enforce MQTT rules |
+| Testbed in virtual machines | P1 report ch. 3 | Local broker, raw sockets | `mosquitto_testbed/` | **Partially satisfied** | Amend the text |
+| Session-level leakage check | P1 report ch. 3 | Not possible: the file has no session, address or port fields. Exact copies grouped; near copies measured here | Section 4.1 | **Partially satisfied** | Explain, and report the stricter split |
+| Repeated cross-validation, per-class recall, small-class caution | P1 report ch. 3 | Done | `docs/phase1/` | **Fully satisfied** | Carry into the report |
+| Panel: reduce scope; is the data labelled; balance and overfitting | Panel, 26 Aug 2026 | One defence chosen; labels, balance and overfitting checked | `docs/phase1/OVERFITTING_CHECK.md` | **Fully satisfied** | Mention in the presentation |
+
+## 4. Independent technical checks
+
+Made with `src/independent_checks.py`, whose attack was written separately from the
+project's own. Real data, student's Mac, Python 3.14.2, numpy 2.5.4, pandas 3.0.6,
+scikit-learn 1.9.1, xgboost 3.4.1 (all as pinned in `requirements.txt`). It reads the
+saved results and never changes them.
+
+### 4.1 Data and O1
+
+| Check | Result |
+|---|---|
+| `mqttdataset_reduced.csv` | 330,926 rows, 34 columns, no blank cells, 209,499 exact duplicates, sha256 `7846fd98...829d3` |
+| Published split | 231,646 and 99,290 rows |
+| Class counts, 12 constant columns | As documented |
+| Retrain on Variant B | RF 0.8559, XGBoost 0.8673, MLP 0.8030: identical to the saved table |
+
+**Near copies.** 27.85% of Variant B test rows have the same values as a training row
+in everything but `tcp.time_delta`. By class: legitimate 100%, slowite 100%,
+bruteforce 99.47%, malformed 98.81%, flood 77.50%, dos 13.73%.
+
+Macro F1 over five different splits, mean (range):
+
+| Model | Variant B (exact copies kept apart) | Stricter (near copies kept apart too) |
+|---|---|---|
+| Random Forest | 0.865 (0.855-0.875) | 0.846 (0.842-0.848) |
+| XGBoost | 0.870 (0.859-0.877) | 0.829 (0.795-0.847) |
+| MLP | 0.810 (0.798-0.832) | 0.735 (0.720-0.760) |
+
+So the baselines are somewhat optimistic, and XGBoost is **not** clearly better than
+Random Forest: it leads in all five ordinary splits by at most 0.012 and trails in
+four of the five stricter ones. In the stricter split, `slowite` has so few distinct
+shapes that its recall rests on a handful of packets.
+
+### 4.2 O2: the attack depends on waiting
+
+Attack success (%), dense search of about 2,240 versions per PUBLISH packet instead of
+120, seed 42, mean of five attack classes; in brackets, without `malformed`.
+
+| Longest extra wait per packet | Random Forest | XGBoost | MLP |
+|---|---|---|---|
+| none | 6.90 (0.00) | 0.00 (0.00) | 0.21 (0.27) |
+| 0.1 s | 7.26 (0.37) | 0.04 (0.00) | 6.79 (0.27) |
+| 1 s | 10.62 (0.74) | 16.48 (0.09) | 10.58 (0.64) |
+| 60 s (project's limit) | 10.62 (0.74) | 16.48 (0.09) | 73.58 (67.28) |
+
+In the project's saved MLP evasions the median added wait is 60 s for `dos` and
+`bruteforce`. Packets sent a minute apart are valid MQTT but no longer a flood.
+**O2's 80.72% (seed 42) and 55.51% (three seeds) are protocol-valid rates, not rates
+for a working attack.** With waits of at most one second, attacks other than
+`malformed` almost never get through any model.
+
+### 4.3 O3: does the defence survive a stronger attacker?
+
+| Defended model (60 s limit) | Project's attack, seeds 42-44 | Stronger attack, seed 42 | Stronger, without `malformed` |
+|---|---|---|---|
+| Random Forest | 10.73 -> 6.35 | 10.62 -> **9.97** | 0.74 -> 0.00 |
+| XGBoost | 16.48 -> 6.60 | 16.48 -> 6.65 | 0.09 -> 0.00 |
+| MLP | 55.51 -> 1.84 | 73.58 -> 0.52 | 67.28 -> 0.00 |
+
+- The central claim holds: outside `malformed`, 0.00% for all three models.
+- **Random Forest on `malformed` goes only from 50.17% to 49.83%.** The improvement
+  reported earlier came mostly from the small search budget.
+- No defence sample equals a test row, no identical packet is on both sides of any
+  training part, and rebuilt defended models agree with the saved ones on 100.00% of
+  test rows.
+
+### 4.4 Two small defects
+
+| Defect | Size | Effect | Action |
+|---|---|---|---|
+| A padded packet longer than 127 bytes needs a second length byte (MQTT 3.1.1, 2.2.3); `constraints.py` does not count it | 1,168 of 2,139 MLP evasions; none for the trees | None on the scores: all 1,168 still evade with the byte added, and the stronger-attack tables are identical | Fix and re-run O2-O4 once to confirm |
+| For PUBLISH, `apply_perturbation` also rewrites `dupflag`, `msgid` and `hdrflags` so they agree; a `malformed` packet can be repaired this way | 6 RF and 6 MLP evasions, `malformed` only | Negligible | Leave header fields alone in the report set; same re-run |
+
+### 4.5 Broker test
+
+The old script counted *sending* a packet as acceptance. The new one requires an
+answer from the broker, or proof of delivery to a second client, and separates
+accepted, refused, closed, timeout, unexpected, indeterminate and connection failure.
+On Mosquitto 2.0.18 its ten valid controls were accepted and its ten invalid controls
+were not. **It has not yet been run on the project's packets, so no protocol validity
+rate exists.**
+
+Reading MQTTset's `malformed.pcap` shows why that class cannot be fully fixed: it holds
+1,724 payloads but only 60 distinct ones, and the most common look like ordinary legal
+packets (a PUBLISH of "test" to "Topic1", a plain CONNECT). The broker test will
+confirm whether Mosquitto accepts them.
+
+## 5. Results: previous and corrected
+
+| Figure | Previous wording | Corrected wording |
+|---|---|---|
+| O1 ranking | XGBoost is best | XGBoost and Random Forest are close; the order depends on the split |
+| Variant B | leak-free | free of exact copies; 27.85% of test rows have a near copy |
+| O2, MLP | 80.72% evade | 55.51% over three seeds (30.36-80.72) if the attacker may wait up to 60 s; about 11% (seed 42) if at most 1 s |
+| O3, Random Forest | 10.73 -> 6.35% | true for 120 tries; 10.62 -> 9.97% for the stronger attack |
+| O3, all models | 0.00% outside `malformed` | unchanged, confirmed by the stronger attack |
+| November post-defence figures | - | withdrawn, do not use |
+
+## 6. Related work
+
+- **"First such evidence" must be removed.** At least two studies already test evasion
+  and adversarial training on MQTTset: Aljuhani et al. (2026, *Computers & Security*)
+  and Nwachukwu-Nwokeafor (*Spanish Journal of Innovation and Integrity*; listed as
+  2023, date to be confirmed). The abstracts describe perturbed representations,
+  low-rate floods and Gaussian noise; full texts have not been read.
+- What still looks distinctive, stated carefully: changes limited to fields an MQTT
+  client controls, duplicates handled, several seeds, re-attack after defence, and a
+  broker check.
+- **Wrong reference in the submitted report:** "Vieira, L., et al. (2023)" is by
+  **Vitorino** et al. (*Annals of Telecommunications*).
+- Confirmed as existing with matching title, year and journal: Vaccari 2020, Zeghida
+  2023, Prajisha and Vasudevan 2022 (report 98.35% accuracy on MQTTset), Shibi 2025
+  (95.0%), Khazane 2024. Hindy et al. has a published 2021 version (*Lecture Notes in
+  Networks and Systems*) that should replace the arXiv entry.
+- Worth adding: Mohamed and Taherdoost (2026, ROBUSTIDS), which also finds tree models
+  hard to evade under realistic limits; Flood et al. (2024) on flaws in benchmark data.
+
+## 7. Decisions for the supervisor
+
+| # | Decision | Evidence | For | Against | Recommendation |
+|---|---|---|---|---|---|
+| 1 | How to state the O2 result | 4.2 | Showing both limits is honest and meets "attack functionality" | The headline number shrinks | Report 1 s as the main result, 60 s as the upper bound |
+| 2 | O2-O4 on all rows or MQTT rows only | 99.89% of label conflicts are bare TCP rows | MQTT-only is cleaner | Everything would be re-run and re-explained | Keep all rows; attacks already touch MQTT packets only. Show MQTT-only O1 as a side table |
+| 3 | MQTT-IoT-IDS2020 | O1 says "datasets"; the P1 report promised it; files already on the Mac | Closes a written promise | Only brute force overlaps, so cross-testing says little | One small O1 baseline on it, no attacks, and say why |
+| 4 | Random Forest claim | 4.3 | - | - | Report both attacks; do not claim it is hardened for `malformed` |
+| 5 | The four Phase 1 choices (balanced weights, macro F1, Variant B, no tuning) | `docs/phase1/PHASE1_FINDINGS.md` | Already applied | - | Confirm as they are |
+| 6 | Framing | 4.2, 4.3 | "How much of the reported risk is real for MQTT?" fits the evidence | Less dramatic | Adopt |
+
+Approval is needed because each changes what the approved proposal promised or how its
+main result is stated.
+
+## 8. What needs running again
+
+| Item | Needed? | Time on the Mac |
+|---|---|---|
+| Broker test on the real packets | Yes | minutes |
+| O2-O4 after fixing 4.4 | Yes, once, old results kept | about a quarter of an hour |
+| Stronger attack for seeds 43 and 44 | Recommended | minutes |
+| O1 | No: reproduced exactly | - |
+| MQTT-IoT-IDS2020 baseline | If decision 3 is approved | not measured |
+
+## 9. Order of work
+
+1. Broker test, then the two small fixes and one confirming re-run.
+2. Supervisor decisions 1-6.
+3. Report: new chapters 4-6, correct chapters 1-3 and the abstract, from the final P1
+   Word file, saved as a new file.
+4. Reproducibility guide, references, presentation.
+5. Final check, Turnitin, signature, submission.
+
+## 10. Submission checklist
+
+| Item | Status |
+|---|---|
+| Code runs and results reproduce | Done |
+| Broker evidence | Not done |
+| Results, discussion and conclusion chapters | Not done |
+| English and Malay abstracts, 500 words or fewer each | Needs rewriting |
+| Every reference checked against a source | In progress |
+| Presentation, 20 minutes | Not done |
+| Turnitin, supervisor signature, upload | Student |
+| Final dates for 2026/27 | **Unknown: student to confirm** |
