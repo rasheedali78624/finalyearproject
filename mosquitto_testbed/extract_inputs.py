@@ -92,21 +92,30 @@ def evasions():
     Xte, yte = v["X_test"].to_numpy(float), v["y_test"].to_numpy()
     T, TL, ML, KA = (K.IDX[f] for f in ("tcp.time_delta", "tcp.len", "mqtt.len", "mqtt.kalive"))
     fixed = [i for i in range(len(K.FEATURES)) if i not in (T, TL, ML, KA)]
+    # apply_perturbation() also rewrites these three in PUBLISH packets so they agree
+    # with each other; a real packet that broke those rules is then "repaired"
+    repaired = [K.IDX[f] for f in ("mqtt.dupflag", "mqtt.msgid", "mqtt.hdrflags")]
+    loose = [i for i in fixed if i not in repaired]
+    names = sorted(np.unique(yte))
     out = []
     for m in ("RandomForest", "XGBoost", "MLP"):
         z = np.load(config.PROJECT_ROOT / "results" / "phase2" / "attacks" / f"{m}_report.npz")
-        classes = z["y"].astype(str)
-        none = 0
+        classes = [names[int(i)] for i in z["y"]]
+        none, fixed_up = 0, Counter()
         for a, c in zip(z["X"], classes):
-            ok = (yte == c) & (Xte[:, fixed] == a[fixed]).all(1) & (Xte[:, T] <= a[T] + 1e-12) \
-                & (Xte[:, ML] <= a[ML]) & np.isclose(a[TL] - Xte[:, TL], a[ML] - Xte[:, ML])
-            src = Xte[ok]
+            base = (yte == c) & (Xte[:, T] <= a[T] + 1e-12) & (Xte[:, ML] <= a[ML]) \
+                & np.isclose(a[TL] - Xte[:, TL], a[ML] - Xte[:, ML])
+            src = Xte[base & (Xte[:, fixed] == a[fixed]).all(1)]
+            if not len(src):
+                src = Xte[base & (Xte[:, loose] == a[loose]).all(1)]
+                fixed_up[c] += bool(len(src))
             if not len(src):
                 none += 1
                 continue
             o = src[np.lexsort((-src[:, T], src[:, KA] != a[KA], -src[:, ML]))[0]]
             out.append({"model": m, "class": c, "new": a.tolist(), "orig": o.tolist()})
-        print(f"{m}: {len(classes)} disguised packets, no real source row found for {none}")
+        print(f"{m}: {len(classes)} disguised packets, no source row found for {none}; "
+              f"broken header fields repaired on the way: {dict(fixed_up)}")
     return out
 
 
