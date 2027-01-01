@@ -88,8 +88,8 @@ most feature vectors with `bruteforce`.
 ## 3. The headline finding: Variant A scores LOWER than Variant B
 
 The plan expected the leaky published split (A) to look better than the honest
-split (B). **The opposite happened: test macro F1 is 0.25–0.26 lower on A for
-all three models.** Two checks explain why.
+split (B). **The opposite happened: test macro F1 is lower on A for
+all three models, by 0.25 (trees) and 0.22 (MLP).** Two checks explain why.
 
 ### 3a. Variant A's test set is three different populations
 

@@ -13,6 +13,11 @@ was corrected and re-run on 2 Jan 2027 (section 0).
 
 ## 0. Start here: status, the corrected flaw, and the next step
 
+**2 Jan 2027, chapter 5.** It reports the 1-second wait as the main O2 result, 60 seconds as the upper
+bound, and claims a working defence for XGBoost only. These follow audit section 7 and still need
+Dr. Bryan's approval. With waits of at most 1 s, adversarial training made the MLP *worse* on
+`bruteforce` in 3 of 10 starts (42, 45, 50) and repaired 3 (44, 47, 51).
+
 | Part | Status |
 |---|---|
 | O1 baseline + overfitting check | Final. Reproduced on the Mac. |
@@ -20,7 +25,7 @@ was corrected and re-run on 2 Jan 2027 (section 0).
 | O3 defence, O4 trade-off | **Corrected and re-run on the Mac, 2 Jan 2027, three seeds** (twice: the second time after two packet-rule fixes; use the second, `docs/phase2/mac_run_20270102_rulefix/`). |
 | Mosquitto live-broker check | **Done, 2 Jan 2027** (`docs/phase2/BROKER_TEST_RESULTS.md`): all 5,835 disguises accepted; 440 report-set MLP ones fail if the real wait is included. |
 | Completion audit | `docs/FINAL_COMPLETION_AUDIT.md`. **Read it: it narrows four claims** (MLP attack mostly needs long waits; MLP defence unreliable; RF defence weak on `malformed`; near copies). |
-| Report | Still the P1 proposal: results, discussion and conclusion chapters not written. |
+| Report | **Chapter 5 (results and discussion) drafted, 2 Jan 2027**, as a separate Word file on the Mac: `/Users/rasheedali/Downloads/P1/report_p2/` (built by `build_ch5.py` there). Not in Git on purpose: this repository is public. Chapters 4 and 6, corrected chapters 1–3 and the abstracts are not written. |
 
 If you cannot open the repository, section 13 explains the experiments in full.
 

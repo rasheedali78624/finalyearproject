@@ -193,6 +193,10 @@ Run on 2 January 2027 on Mosquitto 2.1.4; details in `docs/phase2/BROKER_TEST_RE
   broker check.
 - Prajisha and Vasudevan (2022) report 98.35% accuracy on MQTTset and Shibi and
   Ramachandran (2025) 95.0%; both seen in the abstracts only.
+- Also on MQTTset: Han and Lee (2025, *IEEE Access, 13*, 199227-199246, 10.1109/access.2025.3635667),
+  LightGBM under two query-based attacks with privacy-preserving adversarial training (abstract only).
+- Mohamed and Taherdoost found that random-noise training did as well as adversarial training for
+  Random Forest. This project has no such control; chapter 5 states it as a limit.
 - Worth adding: Mohamed and Taherdoost (2026, ROBUSTIDS, 10.3389/fdata.2026.2018905), which also finds tree models
   hard to evade under realistic limits; Flood et al. (2024) on flaws in benchmark data.
 
@@ -257,7 +261,8 @@ main result is stated.
 |---|---|
 | Code runs and results reproduce | Done |
 | Broker evidence | Done |
-| Results, discussion and conclusion chapters | Not done |
+| Results and discussion (chapter 5) | Drafted 2 January 2027; needs the student's reading and supervisor decisions 1 and 4 |
+| Implementation (chapter 4) and conclusion (chapter 6) | Not done |
 | English and Malay abstracts, 500 words or fewer each | Needs rewriting |
 | Every reference exists and is written correctly | Checked; ten corrections to make |
 | Every citation supports its sentence | Not done |
