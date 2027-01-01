@@ -26,26 +26,26 @@ MODEL_NAMES = ["RandomForest", "XGBoost", "MLP"]
 MLP_SUPPORTS_WEIGHTS = "sample_weight" in inspect.signature(MLPClassifier.fit).parameters
 
 
-def make_model(name):
+def make_model(name, seed=config.SEED):
     if name == "RandomForest":
-        return RandomForestClassifier(n_estimators=100, random_state=config.SEED,
+        return RandomForestClassifier(n_estimators=100, random_state=seed,
                                       n_jobs=-1, class_weight="balanced")
     if name == "XGBoost":
-        return XGBClassifier(tree_method="hist", random_state=config.SEED, n_jobs=-1,
+        return XGBClassifier(tree_method="hist", random_state=seed, n_jobs=-1,
                              importance_type="gain")
     if name == "MLP":
         # Scaling only for the MLP: trees do not need it.
         return Pipeline([
             ("scale", StandardScaler()),
             ("mlp", MLPClassifier(hidden_layer_sizes=(64, 32), max_iter=300,
-                                  random_state=config.SEED)),
+                                  random_state=seed)),
         ])
     raise ValueError(name)
 
 
-def fit_model(name, X, y_int):
+def fit_model(name, X, y_int, seed=config.SEED):
     """Train one model. y_int = labels as integers 0..K-1."""
-    model = make_model(name)
+    model = make_model(name, seed)
     if name == "RandomForest":
         model.fit(X, y_int)
     elif name == "XGBoost":

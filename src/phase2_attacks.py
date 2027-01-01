@@ -28,7 +28,8 @@ Reported (report Table 3.6):
 All per attack class, per model, for the "report" and "extended" constraint sets.
 
 Writes results/phase2/tables/ and results/phase2/attacks/<model>_<set>.npz
-(the adversarial feature vectors, reused by O3).
+(the adversarial feature vectors, read by o2_validity_audit.py). These come from
+TEST rows, so they must never be used for training: O3 makes its own samples.
 """
 import argparse
 import time
@@ -73,6 +74,37 @@ def candidate_changes(constraint_set, rng, n_random):
     return grid
 
 
+def unseen_changes(constraint_set, rng, n):
+    """
+    A second list of changes for testing a DEFENCE (O3). Same kinds of change as
+    candidate_changes, but every delay, padding and keep-alive value is drawn
+    from the whole allowed range instead of the few fixed values above. A model
+    trained on samples made with the fixed values has practically never seen these
+    (a whole-number padding can coincide by chance).
+    """
+    def delay():
+        return float(np.exp(rng.uniform(np.log(0.001), np.log(K.TIME_DELTA_CAP))))
+
+    def pad():
+        return ("add", int(rng.integers(1, 257)))
+
+    grid = []
+    for i in range(n):
+        kind = i % 4
+        if kind == 0:
+            c = {"tcp.time_delta": delay()}
+        elif kind == 1:
+            c = {"mqtt.len": pad()}
+        elif kind == 2:
+            c = {"tcp.time_delta": delay(), "mqtt.len": pad()}
+        else:
+            c = {"mqtt.kalive": int(rng.integers(1, 65536)), "tcp.time_delta": delay()}
+        if constraint_set == "extended" and rng.random() < 0.5:
+            c["mqtt.qos"] = int(rng.integers(0, 2)); c["mqtt.retain"] = int(rng.integers(0, 2))
+        grid.append(c)
+    return grid
+
+
 def build_candidate(x, change):
     """Resolve a change-dict (handling ('add', n) padding) into a concrete vector."""
     resolved = {}
@@ -84,33 +116,58 @@ def build_candidate(x, change):
     return K.apply_perturbation(x, resolved)
 
 
-def attack_record(x, model, legit_int, grid, budget, attack_class=None):
-    """
-    Try to flip one record to legitimate within `budget` queries.
-    Returns (success, queries_used, best_vector_or_None).
-    One model.predict call covers the whole valid candidate batch (fast).
-    """
-    cands, used = [], 0
+def valid_candidates(x, grid, budget, attack_class=None):
+    """The first `budget` allowed versions of packet x, in the order they are tried."""
+    cands = []
     for ch in grid:
-        if used >= budget:
+        if len(cands) >= budget:
             break
         xc = build_candidate(x, ch)
         # skip candidates that are invalid or change nothing (e.g. padding a
         # packet type that cannot be padded)
         if K.is_protocol_valid(x, xc, attack_class) and K.n_changed_features(x, xc) > 0:
-            cands.append(xc); used += 1
-    if not cands:
-        return False, 0, None
-    preds = model.predict(np.array(cands))
-    hit = np.where(preds == legit_int)[0]
-    if len(hit):
-        return True, int(hit[0]) + 1, cands[int(hit[0])]
-    return False, used, None
+            cands.append(xc)
+    return np.array(cands)
 
 
-def run_attack(model, Xte, yte_int, classes, constraint_set, budget, per_class, rng):
+def attack_batch(X, idx, model, legit_int, grid, budget, attack_class, cache=None, chunk=200):
+    """
+    Attack rows `idx` of X. Yields (success, queries_used, best_vector_or_None)
+    per row. Each packet is still attacked separately; the model is only asked
+    about many packets' candidates at once because that is much faster.
+    `cache` reuses the candidate lists when several models face the same attack.
+    """
+    for s in range(0, len(idx), chunk):
+        cands = []
+        for i in idx[s:s + chunk]:
+            c = None if cache is None else cache.get(int(i))
+            if c is None:
+                c = valid_candidates(X[i], grid, budget, attack_class)
+                if cache is not None:
+                    cache[int(i)] = c
+            cands.append(c)
+        filled = [c for c in cands if len(c)]
+        preds = model.predict(np.vstack(filled)) if filled else np.array([])
+        pos = 0
+        for c in cands:
+            if not len(c):
+                yield False, 0, None
+                continue
+            hit = np.where(preds[pos:pos + len(c)] == legit_int)[0]
+            pos += len(c)
+            if len(hit):
+                yield True, int(hit[0]) + 1, c[int(hit[0])]
+            else:
+                yield False, len(c), None
+
+
+def run_attack(model, Xte, yte_int, classes, constraint_set, budget, per_class, rng,
+               grid=None, cache=None):
+    """grid: list of changes to try (default: the O2 list). cache: see attack_batch;
+    only share one cache between calls with the same rows, grid and budget."""
     legit_int = classes.index(config.NORMAL_CLASS)
-    grid = candidate_changes(constraint_set, rng, n_random=max(0, budget))
+    if grid is None:
+        grid = candidate_changes(constraint_set, rng, n_random=max(0, budget))
     rows, adv_vectors, adv_meta = [], [], []
     pred_all = model.predict(Xte)
     for cls in ATTACK_CLASSES:
@@ -135,8 +192,8 @@ def run_attack(model, Xte, yte_int, classes, constraint_set, budget, per_class, 
         if len(idx) > per_class:
             idx = rng.choice(idx, per_class, replace=False)
         succ = q_used = chg = no_change = 0
-        for i in idx:
-            ok, q, best = attack_record(Xte[i], model, legit_int, grid, budget, cls)
+        results = attack_batch(Xte, idx, model, legit_int, grid, budget, cls, cache)
+        for i, (ok, q, best) in zip(idx, results):
             q_used += q
             no_change += (q == 0)      # no allowed change exists for this packet
             if ok:
@@ -199,7 +256,7 @@ def main():
                                      if k in ("constraint_set", "class", "evaluated",
                                               "attack_success_rate", "mean_queries", "mean_fields_changed")))
             all_rows += rows
-            # remove any file from an earlier run first, so O3 never trains on stale samples
+            # remove any file from an earlier run first, so the audit never reads stale samples
             npz = config.PROJECT_ROOT / "results" / "phase2" / "attacks" / f"{mname}_{cset}.npz"
             npz.unlink(missing_ok=True)
             if adv:

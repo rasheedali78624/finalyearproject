@@ -20,7 +20,9 @@ produced.
 > training samples were made from *test* rows, and the defended models were then
 > measured on that same test set with the same candidate changes. All O3
 > after-defence figures and the defended O4 rows are likely optimistic and need
-> a re-run. O2 (before defence) is not affected. Details: `HANDOFF.md` section 0.
+> a re-run. O2 (before defence) is not affected. **The code was fixed on 1 Jan
+> 2027; this page will be rewritten from the new Mac run.** Until then, do not
+> quote any "after" figure below. Details: `HANDOFF.md` section 0.
 
 ## What was corrected (16 Nov 2026)
 
@@ -104,9 +106,9 @@ reported but not relied upon.
   the rules here only guarantee the attacker changed timing or padding and
   nothing else. The direction review (change 3) already recommended handling
   this class separately. One changed field is enough (mean fields changed 1.0).
-- **dos, bruteforce and slowite are not evadable on the tree models** within
-  this attacker's limits: the full budget of 120 queries was used on every
-  packet without success.
+- **dos, bruteforce and slowite are almost never evadable on the tree models**
+  within this attacker's limits: one success (XGBoost, 1 of 280 bruteforce
+  packets) across all three classes and both tree models.
 - **The MLP's weakness is general**, not tied to one class.
 - **Attack success is measured on packets the model detects.** Packets missed
   with no attack at all are counted in `missed_without_attack` (at most 8 per
@@ -134,7 +136,8 @@ run against the retrained model.
 
 - **XGBoost benefits most:** a fresh attack succeeds on under half a percent.
 - **Random Forest benefits least:** about 6.8% still gets through. Which class
-  that is has not been broken down yet (it is in the run log, not the table).
+  that is has not been broken down yet (the fixed code writes it to
+  `o3_defence_per_class`).
 - **Clean accuracy is essentially unchanged** (−0.0019 to +0.0015 macro F1).
 - "End-to-end miss" also counts attack packets the retrained model misses with
   no attack at all, so a model cannot look robust simply by detecting less.

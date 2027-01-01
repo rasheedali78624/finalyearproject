@@ -99,7 +99,8 @@ is called "legitimate", that is one successful evasion.
 - **Mean queries** and **mean fields changed** — how hard the attacker had to
   work, which speaks to realism.
 
-The successful adversarial packets are saved to disk, because O3 needs them.
+The successful adversarial packets are saved to disk, because the
+validity audit reads them. O3 does not use them (see section 4).
 
 ## 4. `phase3_defence.py` — the defence (O3)
 
@@ -108,21 +109,32 @@ from O2 are added back into the training data, labelled with their *true* attack
 class (a disguised DoS packet is still a DoS packet). The model retrains and
 learns not to be fooled by those disguises.
 
-To test this honestly, the O2 samples are split in half: one half trains the
-defence, the other half is **held out** to measure whether the *old* disguises
-still work. Evaluating a defence on the very samples it trained on would be
-cheating, so we do not.
+**Where the training samples come from (changed 1 Jan 2027).** The disguised
+packets used for training are made from **training rows only**. The training data
+is cut into three parts. A model learns from two parts and the third part, which
+it has never seen, is attacked; this is done three times so each part is used
+once. The test set is never touched at this stage. The first version made them
+from test rows and then tested on the same rows, which is a form of the leakage
+this project criticises in the published split. The O2 samples are no longer
+used for training; they are only evidence for O2.
 
-**The decisive test: adaptive re-attack.** This is the step most published
-defences skip, and your report (3.7) and panel both single it out. We run the
-*whole O2 search again*, from scratch, against the **defended** model. The
-attacker is not replaying old tricks; it is finding new ones against the new
-detector. A defence only counts if the success rate stays low *here*.
+**The decisive test: re-attack.** The undefended and the defended model face
+exactly the same attacks on the test set, twice:
+- **known** changes: the same list of delays, paddings and keep-alives as O2.
+  The training samples were made with this list, so this is the easier test.
+- **unseen** changes: values drawn from the whole allowed range, which the
+  defence was not trained on. This is the harder and more honest test.
 
-So the table shows three things per model:
-- clean macro F1 before and after the defence (what accuracy the defence costs),
-- whether the **old** disguises still evade (static robustness),
-- whether a **fresh** attack evades (adaptive robustness — the real test).
+Everything is repeated for three seeds, and each figure is reported as
+mean (lowest-highest). The seed changes the model, the three parts, the sampled
+packets and the unseen list. The Variant B train/test split stays fixed so the
+results stay comparable with O1, so the range does not include the variation a
+different split would bring. The attack is still a fixed-budget search with a
+list chosen in advance: it does not learn from the model's answers.
+
+So the table shows, per model, clean macro F1 before and after, attack success
+before and after for both lists, the result without `malformed`, and whether
+the **old** disguises (the ones that beat the undefended model) still work.
 
 **Secondary defence (optional, `--harden`): feature hardening.** Retrain with
 the shortcut fields (`mqtt.qos`, `mqtt.msgid`, `mqtt.hdrflags`) removed, so the
@@ -133,8 +145,8 @@ as the report says.
 ## 5. `phase4_tradeoff.py` — the trade-off (O4)
 
 No new training ideas here; it joins the numbers. For each model, baseline vs
-adversarially trained, it records clean macro F1, robustness (100 − adaptive
-attack success rate), inference latency per packet, and model size on disk, then
+adversarially trained, it records clean macro F1, robustness (100 − attack
+success rate, using whichever of the two re-attacks succeeded more), inference latency per packet, and model size on disk, then
 draws one scatter plot: robustness across the bottom, clean accuracy up the
 side, an arrow from each baseline model to its defended version, marker size for
 model size. That one picture is the deployability answer your panel's
