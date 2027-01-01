@@ -70,8 +70,7 @@ what still gets through the trees. Also: the undefended MLP varies a lot by seed
 - One-page meeting sheet: https://claude.ai/artifact/BWQjrdW4kKiYXnpC95pSmb
 - Longer update: https://claude.ai/artifact/H4eWNhSJ92Uwxu3nc4AbcE
 
-Updated 2 Jan 2027 with the corrected defence results, but **before** the rule-fix re-run:
-their defended-MLP figures and "0.00% for all three models" are out of date.
+Updated 2 Jan 2027 with the results of the rule-fix re-run.
 
 ### Handing back
 
