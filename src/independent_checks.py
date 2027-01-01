@@ -238,14 +238,8 @@ def check_strong(d, name, length_byte=False):
 
 
 def check_length_byte(d, name):
-    """The 120-try disguises saved by O2: how many needed the second length byte?"""
-    X = np.load(RES / "phase2" / "attacks" / f"{name}_report.npz")["X"]
-    over = X[:, ML] > 127
-    fixed = X[over].copy(); fixed[:, TL] += 1
-    model = joblib.load(P3.MODELS_OUT / f"{name}_base.joblib")
-    still = int(np.sum(model.predict(fixed) == d["legit"])) if over.any() else 0
-    log(f"\n   {name}: saved O2 disguises {len(X)}; longer than 127 bytes {int(over.sum())}; "
-        f"of those, still work with the extra byte {still}")
+    """Strong attack again, counting the second length byte. (Whether the saved O2
+    disguises needed it is measured in bytes by mosquitto_testbed/replay_check.py.)"""
     check_strong(d, name, length_byte=True)
 
 

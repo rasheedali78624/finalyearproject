@@ -18,7 +18,7 @@ was corrected and re-run on 2 Jan 2027 (section 0).
 | O1 baseline + overfitting check | Final. Reproduced on the Mac. |
 | O2 attack | Rules corrected, audit clean, run on the Mac. Table is seed 42; three-seed range in O3's `known_before`. |
 | O3 defence, O4 trade-off | **Corrected and re-run on the Mac, 2 Jan 2027, three seeds.** |
-| Mosquitto live-broker check | Script rewritten and proven on controls; **not yet run on the real packets**. |
+| Mosquitto live-broker check | **Done, 2 Jan 2027** (`docs/phase2/BROKER_TEST_RESULTS.md`): 2,902 of 2,902 disguises accepted; 440 MLP ones fail if the real wait is included. |
 | Completion audit | `docs/FINAL_COMPLETION_AUDIT.md`. **Read it: it narrows three claims below** (MLP attack needs long waits; RF defence weak on `malformed`; near copies). |
 | Report | Still the P1 proposal: results, discussion and conclusion chapters not written. |
 
@@ -236,9 +236,8 @@ Outputs go to `results/phaseN/tables`, `results/phase1/figures`, `results/phase1
 - Four Phase-1 decisions still to confirm with Dr. Bryan: headline framing,
   class weighting, dropping `mqtt.msg`, the small `flood` class (see
   `PHASE1_FINDINGS.md` §6).
-- Mosquitto validity check: rewritten 2 Jan 2027, not yet run on the real packets
-  (`mosquitto_testbed/README.md`). Mosquitto is not on the Mac yet; installing it with
-  Homebrew also upgrades `libevent`, so it needs Rasheed's go-ahead.
+- Broker test done on Mosquitto 2.1.4 (installed on the Mac with Homebrew, not running as a
+  service). A load test of whether slowed attacks still do damage has not been done.
 - Decisions for Dr. Bryan, with recommendations: `docs/FINAL_COMPLETION_AUDIT.md` section 7.
 - The O2 per-class table is a single-seed run; O3/O4 now repeat over three seeds (range, not a
   confidence interval).
@@ -266,7 +265,9 @@ Outputs go to `results/phaseN/tables`, `results/phase1/figures`, `results/phase1
   10.58% if the extra wait is at most 1 s; defended RF on `malformed` is 49.83% under the
   stronger attack (50.17% undefended); 27.85% of test rows are near copies. Two small code
   defects found, neither changes a score, **not yet fixed**. Broker test rewritten. Ten
-  references need correcting. Next: run the broker test, fix the two defects and re-run
+  references need correcting. The broker test was then run (see section 0);
+  it also showed that the length-byte defect touches no saved evasion. Next: fix the two
+  defects and re-run
   O2-O4 once, supervisor decisions, write the report.
 - **2 Jan 2027.** Corrected O3/O4 run on Rasheed's Mac (through a connection they
   approved). Added `o3_overlap_check.py`. Findings and the three documents updated.
@@ -361,4 +362,4 @@ is untested, so call it future work.
 **Limits to state openly:** one simulated dataset; three seeds but one
 train/test split; a fixed list of attack changes that does not learn from the
 model's answers; valid packets are not proven to still harm a broker; no
-live-broker test yet; `flood` rests on 68 packets.
+load test; `flood` rests on 68 packets.

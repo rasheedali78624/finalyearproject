@@ -47,11 +47,11 @@ newer rubric or timeline may exist.
 | Requirement | Source document | Current implementation | Evidence | Status | Required action |
 |---|---|---|---|---|---|
 | O1: implement models on public MQTT dataset**s**, baseline performance | P1 report 1.4 | Three models, one dataset | Retrained in this audit, identical to 4 decimals | **Partially satisfied** | Small baseline on MQTT-IoT-IDS2020, or amend the wording (decision 3) |
-| O2: attacks that keep protocol validity **and attack functionality**; measure impact | P1 report 1.4 | Attack done. Validity checked with our own rules only. Functionality ignored for timing | Sections 4.2, 4.5 | **Partially satisfied** | Report by waiting time; run the broker test on the real packets |
+| O2: attacks that keep protocol validity **and attack functionality**; measure impact | P1 report 1.4 | Attack done. Validity confirmed by a real broker. Functionality not protected against long waits | Sections 4.2, 4.5 | **Partially satisfied** | Report by waiting time |
 | O3: constraint-aware defence under adaptive re-attack | P1 report 1.4 | Adversarial training, known and unseen re-attack, three seeds | Section 4.3 | **Fully satisfied**, with a narrower claim for Random Forest | Report the stronger attack beside the standard one |
 | O4: robustness, accuracy, efficiency trade-off | P1 report 1.4 | Table and figure | Recomputed from O3, identical | **Fully satisfied** | State that latency was measured on a laptop |
 | Cross-dataset validation, "a deliverable of phase one" | P1 report ch. 3 and abstract | Not done | - | **Not satisfied** | Decision 3 |
-| Every adversarial sample replayed on Mosquitto; protocol validity rate | P1 report 3.6, Table 3.6 | Test rewritten and proven on controls; not yet run on the real packets | `mosquitto_testbed/` | **Not satisfied** | Install Mosquitto on the Mac, run it |
+| Every adversarial sample replayed on Mosquitto; protocol validity rate | P1 report 3.6, Table 3.6 | Every seed-42 report-set disguise sent to Mosquitto 2.1.4 | `docs/phase2/BROKER_TEST_RESULTS.md` | **Fully satisfied** for that set | Report the rate with and without the wait |
 | Hyperparameters chosen on a validation partition | P1 report ch. 3 | Library defaults used | `src/models.py` | **Not satisfied** | State plainly that defaults were used, and why |
 | An established adversarial ML library | P1 report ch. 3 | Own constrained search | `src/phase2_attacks.py` | **Not satisfied** | Explain: those libraries do not enforce MQTT rules |
 | Testbed in virtual machines | P1 report ch. 3 | Local broker, raw sockets | `mosquitto_testbed/` | **Partially satisfied** | Amend the text |
@@ -129,22 +129,23 @@ for a working attack.** With waits of at most one second, attacks other than
 
 | Defect | Size | Effect | Action |
 |---|---|---|---|
-| A padded packet longer than 127 bytes needs a second length byte (MQTT 3.1.1, 2.2.3); `constraints.py` does not count it | 1,168 of 2,139 MLP evasions; none for the trees | None on the scores: all 1,168 still evade with the byte added, and the stronger-attack tables are identical | Fix and re-run O2-O4 once to confirm |
-| For PUBLISH, `apply_perturbation` also rewrites `dupflag`, `msgid` and `hdrflags` so they agree; a `malformed` packet can be repaired this way | 6 RF and 6 MLP evasions, `malformed` only | Negligible | Leave header fields alone in the report set; same re-run |
+| Padding that takes a packet from 127 bytes or less to more than 127 needs a second length byte (MQTT 3.1.1, 2.2.3); `constraints.py` does not count it | **No saved evasion crosses that line** | None | Fix, so that a future run cannot |
+| For PUBLISH, `apply_perturbation` also rewrites `dupflag`, `msgid` and `hdrflags` so they agree; a `malformed` packet can be repaired this way | 6 RF and 6 MLP evasions, `malformed` only | Negligible | Leave header fields alone in the report set; one confirming re-run |
+
+*Correction:* the first version of this audit said 1,168 MLP evasions were one byte
+short. That was wrong: it counted packets that were already longer than 127 bytes.
 
 ### 4.5 Broker test
 
-The old script counted *sending* a packet as acceptance. The new one requires an
-answer from the broker, or proof of delivery to a second client, and separates
-accepted, refused, closed, timeout, unexpected, indeterminate and connection failure.
-On Mosquitto 2.0.18 its ten valid controls were accepted and its ten invalid controls
-were not. **It has not yet been run on the project's packets, so no protocol validity
-rate exists.**
+Run on 2 January 2027 on Mosquitto 2.1.4; details in `docs/phase2/BROKER_TEST_RESULTS.md`.
 
-Reading MQTTset's `malformed.pcap` shows why that class cannot be fully fixed: it holds
-1,724 payloads but only 60 distinct ones, and the most common look like ordinary legal
-packets (a PUBLISH of "test" to "Topic1", a plain CONNECT). The broker test will
-confirm whether Mosquitto accepts them.
+- All controls behaved: 10 valid accepted, 10 invalid not.
+- **Protocol validity rate: 2,902 of 2,902 (100%)**, sent without the added wait.
+- With the real wait, 440 MLP disguises (20.57%) exceed the broker's limit of about 30 s
+  of silence before login. This supports decision 1: the 60 s result is an upper bound.
+  Mosquitto 2.0.18 still accepted a login after 60 s, so the limit is version-dependent.
+- The broker rejected none of the 1,724 captured `malformed` payloads; 95.07% were
+  accepted as ordinary packets. That is why the class cannot be fully separated.
 
 ## 5. Results: previous and corrected
 
@@ -212,7 +213,6 @@ main result is stated.
 
 | Item | Needed? | Time on the Mac |
 |---|---|---|
-| Broker test on the real packets | Yes | minutes |
 | O2-O4 after fixing 4.4 | Yes, once, old results kept | about a quarter of an hour |
 | Stronger attack for seeds 43 and 44 | Recommended | minutes |
 | O1 | No: reproduced exactly | - |
@@ -220,7 +220,7 @@ main result is stated.
 
 ## 9. Order of work
 
-1. Broker test, then the two small fixes and one confirming re-run.
+1. ~~Broker test~~ (done), then the two small fixes and one confirming re-run.
 2. Supervisor decisions 1-6.
 3. Report: new chapters 4-6, correct chapters 1-3 and the abstract, from the final P1
    Word file, saved as a new file.
@@ -232,7 +232,7 @@ main result is stated.
 | Item | Status |
 |---|---|
 | Code runs and results reproduce | Done |
-| Broker evidence | Not done |
+| Broker evidence | Done |
 | Results, discussion and conclusion chapters | Not done |
 | English and Malay abstracts, 500 words or fewer each | Needs rewriting |
 | Every reference exists and is written correctly | Checked; ten corrections to make |

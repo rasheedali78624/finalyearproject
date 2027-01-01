@@ -20,7 +20,7 @@ python3 mosquitto_testbed/replay_check.py
 
 Run them from the repository folder with the project's virtual environment active.
 No extra Python packages are needed. The second script starts its own broker on
-127.0.0.1:18883 (this computer only), runs about three minutes, and stops it.
+127.0.0.1:18883 (this computer only), runs about six minutes, and stops it.
 
 `extract_inputs.py` writes to `mosquitto_testbed/inputs/`, which git ignores: it
 holds real payloads from the MQTTset captures, and this repository is public.
@@ -40,7 +40,7 @@ Only an answer from the broker. Sending a packet proves nothing.
 | connection_failure | the test session itself could not be opened |
 | not_buildable | no MQTT packet with those field values can exist |
 
-## The four parts
+## The five parts
 
 1. **Controls.** Ten valid and ten deliberately invalid packets. If the invalid
    ones were accepted, the rest of the test would mean nothing.
@@ -51,6 +51,10 @@ Only an answer from the broker. Sending a packet proves nothing.
    the question is not "is it accepted?" but "does the broker react the same way?".
 4. **Real waiting.** A random 150 disguises, sent after really waiting the delay
    the attack chose.
+5. **Silent before login.** How long the broker lets a client sit before CONNECT
+   (`--only-idle` runs just this part, about a minute).
+
+Results of 2 January 2027: `docs/phase2/BROKER_TEST_RESULTS.md`.
 
 Output: `results/broker/` (`summary.txt`, `every_packet.csv`, `mosquitto_log.txt`,
 `tables/`).

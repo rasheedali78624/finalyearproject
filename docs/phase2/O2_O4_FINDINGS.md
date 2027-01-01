@@ -195,7 +195,8 @@ and is about 39 times smaller and 29 times faster than Random Forest.
 - **RQ2 (what perturbations preserve validity and function?):** added delay and
   payload padding on client-sent, variable-length packets; keep-alive on
   CONNECT (except SlowITe); QoS/retain with dependent fields. Encoded in
-  `constraints.py`. Confirmation on a live broker is still to do.
+  `constraints.py`. Confirmed on a live broker, 2 Jan 2027
+  (`BROKER_TEST_RESULTS.md`).
 - **RQ3 (which defence works?):** adversarial training, fully outside
   `malformed` and partly within it. The remainder is a limit of per-packet
   features, not of the training: those packets look like real traffic. Seeing
@@ -212,8 +213,8 @@ and is about 39 times smaller and 29 times faster than Random Forest.
   answers, so a smarter attacker could do better.
 - **Validity ≠ effect.** The rules keep the perturbed packets legal MQTT; they
   do not show that a delayed or padded attack still harms the broker.
-- **Not yet checked on a live broker** (Mosquitto testbed pending; its script
-  needs rewriting to wait for the broker's reply).
+- **Checked on one broker only** (Mosquitto 2.1.4): all accepted when sent promptly, but
+  440 MLP disguises wait longer than the broker allows before login.
 - **Per-packet view.** Bare TCP rows and broker replies of an attack are not
   perturbed, and the detector may still flag the attack through them.
 - The attacker may only *increase* delay and padding.
