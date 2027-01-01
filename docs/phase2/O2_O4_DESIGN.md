@@ -65,6 +65,11 @@ are never changed); padding is allowed only on variable-length packet types;
 and `tcp.len` must move by exactly the padding added. See `O2_O4_FINDINGS.md`,
 "What was corrected".
 
+**Update 2 Jan 2027.** `tcp.len` also counts the second length byte when a packet grows
+past 127 bytes, and the 2-byte message ID when QoS 0 becomes QoS 1. Header fields change
+only when QoS or retain changes; a packet whose header was not touched keeps it exactly as
+captured, even if it was malformed. Checked by `src/test_constraints.py`.
+
 **What keeps a packet valid (`is_protocol_valid`).** After any change, the code
 checks the MQTT 3.1.1 structural rules you already measured in Phase 2
 groundwork: the message type is unchanged, the header flags still match the
