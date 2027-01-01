@@ -12,7 +12,7 @@ Two constraint sets are provided:
                keep-alive only (tcp.time_delta, mqtt.len with tcp.len, mqtt.kalive).
   "extended" — report set PLUS the semantic levers Phase 1 showed the detector
                leans on (mqtt.qos, mqtt.retain), with their dependent fields
-               (mqtt.msgid, mqtt.hdrflags) updated so the packet stays valid.
+               (mqtt.msgid, mqtt.hdrflags, length) updated so the packet stays valid.
 The gap between the two measures how much detection depends on those levers.
 
 A perturbation is applied to a feature VECTOR, but every rule here mirrors a
@@ -62,6 +62,11 @@ MQTT_LEN_CAP = 692.0       # bytes; largest mqtt.len observed, so padding stays 
 MQTT_OVERHEAD = 2          # fixed-header + length byte: tcp.len >= mqtt.len + 2
 
 
+def length_bytes(n):
+    """Bytes MQTT uses to write 'remaining length' n (3.1.1 §2.2.3): 1 up to 127, then 2."""
+    return 1 if n <= 127 else 2
+
+
 def mutable_fields(constraint_set):
     """Names of the fields the attacker may change under each constraint set."""
     report = ["tcp.time_delta", "mqtt.len", "mqtt.kalive"]  # tcp.len moves with mqtt.len
@@ -86,41 +91,45 @@ def apply_perturbation(x, changes):
     """
     v = x.copy().astype(float)
     mtype = int(round(v[IDX["mqtt.msgtype"]]))
+    new_len = v[IDX["mqtt.len"]]
 
     # --- timing: may only INCREASE (attacker can add delay, not remove it) ---
     if "tcp.time_delta" in changes:
         nd = max(v[IDX["tcp.time_delta"]], min(changes["tcp.time_delta"], TIME_DELTA_CAP))
         v[IDX["tcp.time_delta"]] = nd
 
-    # --- padding: mqtt.len may only INCREASE; tcp.len moves with it (dependent) ---
+    # --- padding: mqtt.len may only INCREASE ---
     if "mqtt.len" in changes and mtype in PADDABLE:
-        old_len = v[IDX["mqtt.len"]]
-        new_len = min(max(changes["mqtt.len"], old_len), MQTT_LEN_CAP)
-        v[IDX["tcp.len"]] = v[IDX["tcp.len"]] + (new_len - old_len)
-        v[IDX["mqtt.len"]] = new_len
+        new_len = min(max(changes["mqtt.len"], new_len), MQTT_LEN_CAP)
 
     # --- keep-alive: only meaningful in CONNECT packets ---
     if "mqtt.kalive" in changes and mtype == CONNECT:
         v[IDX["mqtt.kalive"]] = float(np.clip(changes["mqtt.kalive"], 0, 65535))
 
-    # --- extended levers: QoS / RETAIN, with dependent msgid + hdrflags ---
+    # --- extended levers: QoS / RETAIN, with dependent msgid, dup, hdrflags, length ---
+    # Only when one of them really changes. Before 2 Jan 2027 the header fields were
+    # rewritten for every PUBLISH, which silently repaired a few malformed packets.
     if mtype == PUBLISH:
-        if "mqtt.qos" in changes:
-            v[IDX["mqtt.qos"]] = float(int(changes["mqtt.qos"]) & 1)
-        if "mqtt.retain" in changes:
-            v[IDX["mqtt.retain"]] = float(int(changes["mqtt.retain"]) & 1)
-        qos = int(v[IDX["mqtt.qos"]])
-        # message ID present (non-zero) iff QoS > 0 (MQTT 3.1.1 §2.3.1)
-        if qos == 0:
-            v[IDX["mqtt.msgid"]] = 0.0
-        elif v[IDX["mqtt.msgid"]] <= 0:
-            v[IDX["mqtt.msgid"]] = 1.0
-        # DUP = 1 only if QoS > 0
-        if qos == 0:
-            v[IDX["mqtt.dupflag"]] = 0.0
-        # header flags follow dup/qos/retain
-        v[IDX["mqtt.hdrflags"]] = 16 * PUBLISH + _low_nibble_for_publish(
-            v[IDX["mqtt.dupflag"]], qos, v[IDX["mqtt.retain"]])
+        old_qos, old_ret = int(v[IDX["mqtt.qos"]]), int(v[IDX["mqtt.retain"]])
+        qos = int(changes.get("mqtt.qos", old_qos))
+        ret = int(changes.get("mqtt.retain", old_ret))
+        if (qos, ret) != (old_qos, old_ret):
+            v[IDX["mqtt.qos"]], v[IDX["mqtt.retain"]] = float(qos), float(ret)
+            # message ID present (non-zero) iff QoS > 0 (MQTT 3.1.1 §2.3.1); DUP needs QoS > 0
+            if qos == 0:
+                v[IDX["mqtt.msgid"]] = v[IDX["mqtt.dupflag"]] = 0.0
+            elif v[IDX["mqtt.msgid"]] <= 0:
+                v[IDX["mqtt.msgid"]] = 1.0
+            # going from QoS 0 to QoS > 0 puts a 2-byte message ID in the packet
+            if old_qos == 0 and qos > 0:
+                new_len = new_len + 2
+            v[IDX["mqtt.hdrflags"]] = 16 * PUBLISH + _low_nibble_for_publish(
+                v[IDX["mqtt.dupflag"]], qos, ret)
+
+    # --- tcp.len is dependent: added bytes, plus one if the length needs a 2nd byte ---
+    old_len = v[IDX["mqtt.len"]]
+    v[IDX["tcp.len"]] += (new_len - old_len) + (length_bytes(new_len) - length_bytes(old_len))
+    v[IDX["mqtt.len"]] = new_len
     return v
 
 
@@ -159,17 +168,27 @@ def is_protocol_valid(x_orig, x_new, attack_class=None):
         return False
     if g(x_new, "mqtt.len") < g(x_orig, "mqtt.len") - 1e-9:
         return False
-    # tcp.len is dependent: it must move by exactly the bytes of padding added.
+    if g(x_new, "mqtt.len") > max(MQTT_LEN_CAP, g(x_orig, "mqtt.len")) + 1e-9:
+        return False
+    # tcp.len is dependent: it must move by exactly the bytes added, including the
+    # second length byte when the packet grows past 127.
     # (An absolute rule "tcp.len >= mqtt.len + 2" was used before 16 Nov 2026,
     # but 11.95% of real MQTT rows in MQTTset do not satisfy it, because one TCP
     # segment can hold part of a packet. It silently blocked every change to
     # those rows, so the rule is now relative to the original packet.)
     d_tcp = g(x_new, "tcp.len") - g(x_orig, "tcp.len")
     d_mqtt = g(x_new, "mqtt.len") - g(x_orig, "mqtt.len")
-    if abs(d_tcp - d_mqtt) > 1e-9:
+    d_head = length_bytes(g(x_new, "mqtt.len")) - length_bytes(g(x_orig, "mqtt.len"))
+    if abs(d_tcp - d_mqtt - d_head) > 1e-9:
         return False
-    if mtype == PUBLISH:
+    header = ["mqtt.qos", "mqtt.retain", "mqtt.dupflag", "mqtt.msgid", "mqtt.hdrflags"]
+    touched = any(abs(g(x_new, f) - g(x_orig, f)) > 1e-6 for f in header)
+    # An untouched header is left as the real packet had it (some malformed packets
+    # break these rules by design); a changed one must be fully consistent.
+    if mtype == PUBLISH and touched:
         qos = int(round(g(x_new, "mqtt.qos")))
+        if qos > 0 and g(x_orig, "mqtt.qos") == 0 and d_mqtt < 2:
+            return False
         if qos not in (0, 1, 2):
             return False
         # msgid present iff qos>0
@@ -183,11 +202,8 @@ def is_protocol_valid(x_orig, x_new, attack_class=None):
             g(x_new, "mqtt.dupflag"), qos, g(x_new, "mqtt.retain"))
         if abs(g(x_new, "mqtt.hdrflags") - expect) > 1e-6:
             return False
-    elif mtype != 0:
-        # non-PUBLISH: hdrflags unchanged (we never perturb those bits)
-        if abs(g(x_new, "mqtt.hdrflags") - g(x_orig, "mqtt.hdrflags")) > 1e-6:
-            return False
-    return True
+    # every other packet type: header fields may not change at all
+    return not (touched and mtype != PUBLISH)
 
 
 def n_changed_features(x_orig, x_new):

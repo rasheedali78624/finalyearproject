@@ -350,7 +350,7 @@ async def run_all(data):
         rows = {k: dict(zip(data["features"], e[k])) for k in ("orig", "new")}
         for k, row in rows.items():
             raw = from_features(row, t.tag())
-            jobs.append(dict(raw=raw, part="2 disguised", group=e["class"], item=i, model=e["model"], version=k,
+            jobs.append(dict(raw=raw, part="2 disguised", group=e["class"], item=i, model=e["model"], set=e["set"], version=k,
                              feature_tcp_len=row["tcp.len"], single=rows["orig"]["tcp.len"] == rows["orig"]["mqtt.len"] + 2))
     await t.many(jobs, 50)
 
@@ -377,7 +377,7 @@ async def run_all(data):
         new, orig = (dict(zip(data["features"], e[k])) for k in ("new", "orig"))
         wait = new["tcp.time_delta"] - orig["tcp.time_delta"]
         jobs.append(dict(raw=from_features(new, t.tag()), wait=wait, part="4 real wait", group=e["class"],
-                         item=int(i), model=e["model"], version="new", waited_s=round(wait, 3)))
+                         item=int(i), model=e["model"], set=e["set"], version="new", waited_s=round(wait, 3)))
     await t.many(jobs, 75)
     await idle_login(t)
     return t.rows
@@ -462,8 +462,8 @@ def main():
     say(f"controls as expected: {bool(((c.group == 'good') == (c.outcome == 'accepted')).all())}")
 
     d = df[df.part == "2 disguised"]
-    table(d, ["model", "group", "version"], "disguised_packets", say)
-    table(d[d.version == "new"], ["model"], "validity_rate_by_model", say)
+    table(d, ["set", "model", "group", "version"], "disguised_packets", say)
+    table(d[d.version == "new"], ["set", "model"], "validity_rate_by_model", say)
     pair = d.pivot(index="item", columns="version", values="outcome")
     say(f"disguised packet got the same outcome as its original: {(pair.new == pair.orig).sum():,} of {len(pair):,}")
     one = d[(d.version == "new") & d.single & (d.outcome != "not_buildable")]
@@ -479,7 +479,14 @@ def main():
     s = pd.DataFrame({"group": q.group.values, "same": same}).groupby("group")["same"].agg(["sum", "count"])
     say("\nchanged payload got the same outcome as the captured original (distinct payloads):")
     say(s.to_string())
-    table(df[df.part == "4 real wait"], ["group"], "after_real_wait", say)
+    w = df[df.part == "4 real wait"].copy()
+    w["wait"] = pd.cut(w.waited_s, [-1, 10.5, 31, 61], labels=["up to 10 s", "10-31 s", "over 31 s"]).astype(str)
+    table(w, ["packet", "wait"], "after_real_wait", say)
+    say("\ndisguises that are a login (CONNECT) and wait 32 s or more:")
+    T, M = (data["features"].index(f) for f in ("tcp.time_delta", "mqtt.msgtype"))
+    slow = Counter((e["set"], e["model"]) for e in data["evasions"]
+                   if e["new"][M] == 1 and e["new"][T] - e["orig"][T] >= 32)
+    say("  ".join(f"{k}: {v}" for k, v in sorted(slow.items())) or "none")
     (OUT / "summary.txt").write_text("\n".join(lines) + "\n")
 
 

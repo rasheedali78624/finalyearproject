@@ -28,7 +28,8 @@ Reported (report Table 3.6):
 All per attack class, per model, for the "report" and "extended" constraint sets.
 
 Writes results/phase2/tables/ and results/phase2/attacks/<model>_<set>.npz
-(the adversarial feature vectors, read by o2_validity_audit.py). These come from
+(the adversarial feature vectors and the real packets they came from, read by
+o2_validity_audit.py and the broker test). These come from
 TEST rows, so they must never be used for training: O3 makes its own samples.
 """
 import argparse
@@ -162,8 +163,8 @@ def attack_batch(X, idx, model, legit_int, grid, budget, attack_class, cache=Non
 
 
 def run_attack(model, Xte, yte_int, classes, constraint_set, budget, per_class, rng,
-               grid=None, cache=None):
-    """grid: list of changes to try (default: the O2 list). cache: see attack_batch;
+               grid=None, cache=None, sources=None):
+    """sources: optional list that receives the row of Xte behind each evasion. grid: list of changes to try (default: the O2 list). cache: see attack_batch;
     only share one cache between calls with the same rows, grid and budget."""
     legit_int = classes.index(config.NORMAL_CLASS)
     if grid is None:
@@ -199,6 +200,8 @@ def run_attack(model, Xte, yte_int, classes, constraint_set, budget, per_class, 
             if ok:
                 succ += 1; chg += K.n_changed_features(Xte[i], best)
                 adv_vectors.append(best); adv_meta.append(ci)
+                if sources is not None:
+                    sources.append(int(i))
         n = len(idx)
         rows.append({"constraint_set": constraint_set, "class": cls,
                      "detected_rows": n_detected, "attacker_packets": n_scope,
@@ -248,8 +251,10 @@ def main():
         model = fit_model(mname, Xtr, ytr)
         for cset in [c.strip() for c in args.sets.split(",")]:
             tS = time.time()
+            src = []
             rows, adv, meta = run_attack(model, Xte, yte, classes, cset, args.budget,
-                                         args.per_class, np.random.default_rng(config.SEED))
+                                         args.per_class, np.random.default_rng(config.SEED),
+                                         sources=src)
             for r in rows:
                 r["model"] = mname
                 log("  " + "  ".join(f"{k}={v}" for k, v in r.items()
@@ -260,7 +265,7 @@ def main():
             npz = config.PROJECT_ROOT / "results" / "phase2" / "attacks" / f"{mname}_{cset}.npz"
             npz.unlink(missing_ok=True)
             if adv:
-                np.savez_compressed(npz, X=np.array(adv), y=np.array(meta))
+                np.savez_compressed(npz, X=np.array(adv), y=np.array(meta), X_orig=Xte[src])
             log(f"  [{mname}/{cset}] {len(adv)} adversarial samples kept  ({time.time()-tS:.0f}s)")
 
     df = pd.DataFrame(all_rows)

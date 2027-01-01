@@ -5,7 +5,7 @@ independent_checks.py — a sceptical re-check of O1-O4 (final audit).
     python3 src/independent_checks.py --only E --models MLP  # one part, one model
 
 It reads the data and the saved results, and never changes either. Its attack
-(parts E and G) is written separately from constraints.py / phase2_attacks.py on
+(part E) is written separately from constraints.py / phase2_attacks.py on
 purpose, so a mistake there is not repeated here.
 
   A  raw files: checksums, size, labels, missing values, duplicates
@@ -15,7 +15,6 @@ purpose, so a mistake there is not repeated here.
      and the score when those are kept apart (stricter split)
   E  a much stronger attacker (thousands of tries instead of 120), and how
      long it must wait: attack success by longest extra delay
-  G  the MQTT length byte: packets padded past 127 bytes need one more byte
   H  O4: recompute the trade-off table from the O3 table
 
 To run parts side by side, give each a share of the processor, e.g.
@@ -173,7 +172,7 @@ def check_near_copies(d, names):
 CAPS = (0.0, 0.001, 0.01, 0.1, 0.5, 1.0, 60.0)      # longest extra wait allowed, seconds
 
 
-def variants_of(x, cls, length_byte=False):
+def variants_of(x, cls):
     """Every allowed version of packet x on a dense grid (written independently)."""
     connect = x[MT] == 1
     extra = np.unique(np.r_[0.0, [c for c in CAPS if c], np.geomspace(1e-5, 60, 18 if connect else 54)])
@@ -192,12 +191,11 @@ def variants_of(x, cls, length_byte=False):
     V[:, KA] = A
     V[:, ML] += P
     V[:, TL] += P
-    if length_byte:                            # lengths above 127 take a second length byte
-        V[:, TL] += (V[:, ML] > 127) & (x[ML] <= 127)
+    V[:, TL] += (V[:, ML] > 127) & (x[ML] <= 127)   # lengths above 127 take a second length byte
     return V[1:], D[1:]                        # the first one is the unchanged packet
 
 
-def shortest_wait(model, d, cls, **kw):
+def shortest_wait(model, d, cls):
     """For each attacked packet: the shortest extra wait that gets it through (inf = never)."""
     Xte, yte, legit = d["Xte"], d["yte"], d["legit"]
     i = np.where((yte == d["to_int"][cls]) & np.isin(Xte[:, MT], CLIENT_TYPES))[0]
@@ -206,7 +204,7 @@ def shortest_wait(model, d, cls, **kw):
         i = np.random.default_rng(7).choice(i, 1200, replace=False)
     best = []
     for s in range(0, len(i), 100):
-        pairs = [variants_of(Xte[j], cls, **kw) for j in i[s:s + 100]]
+        pairs = [variants_of(Xte[j], cls) for j in i[s:s + 100]]
         ok = model.predict(np.vstack([v for v, _ in pairs])) == legit
         at = 0
         for _, extra in pairs:
@@ -215,32 +213,36 @@ def shortest_wait(model, d, cls, **kw):
     return np.array(best)
 
 
-def check_strong(d, name, length_byte=False):
-    head("G" if length_byte else "E", f"A STRONGER ATTACKER: {name} (dense grid, seed-42 models, report set"
-         + (", second length byte counted)" if length_byte else ")"))
+def models_for(d, name, seed):
+    """Undefended and defended model: seed 42 from O3's files, others rebuilt the same way."""
+    if seed == 42:
+        return [joblib.load(P3.MODELS_OUT / f"{name}_{f}.joblib") for f in ("base", "def_report")]
+    Xtr, ytr = d["Xtr"], d["ytr"]
+    parts = P3.training_parts(ytr, d["groups"], seed)
+    A, ay, _ = P3.make_training_samples(P3.part_models(name, Xtr, ytr, parts, seed), Xtr, ytr, parts,
+                                        P3.row_keys(d["Xte"]), d["classes"], "report", 120, 1200, seed)
+    return [fit_model(name, Xtr, ytr, seed),
+            fit_model(name, np.vstack([Xtr, A]), np.concatenate([ytr, ay]), seed)]
+
+
+def check_strong(d, name, seed=42):
+    head("E", f"A STRONGER ATTACKER: {name} (dense grid, seed {seed}, report set)")
     x = d["Xte"][(d["yte"] == d["to_int"]["dos"]) & (d["Xte"][:, MT] == 3)][0]
     log(f"   tries per PUBLISH packet: {len(variants_of(x, 'dos')[0]):,} (the project used 120)")
     rows = []
-    for kind, f in (("undefended", "base"), ("defended", "def_report")):
-        model = joblib.load(P3.MODELS_OUT / f"{name}_{f}.joblib")
-        w = {c: shortest_wait(model, d, c, length_byte=length_byte) for c in ATTACKS}
+    for kind, model in zip(("undefended", "defended"), models_for(d, name, seed)):
+        w = {c: shortest_wait(model, d, c) for c in ATTACKS}
         log(f"   {kind}: packets attacked " + ", ".join(f"{c} {len(w[c])}" for c in ATTACKS))
         for cap in CAPS:
-            r = {"model": name, "state": kind, "max_extra_wait_s": cap}
+            r = {"model": name, "seed": seed, "state": kind, "max_extra_wait_s": cap}
             r.update({c: 100 * float(np.mean(w[c] <= cap + 1e-12)) for c in ATTACKS})
             r["mean"] = np.mean([r[c] for c in ATTACKS])
             r["mean_no_malformed"] = np.mean([r[c] for c in ATTACKS if c != "malformed"])
             rows.append(r)
     out = pd.DataFrame(rows)
-    out[out.columns[3:]] = out[out.columns[3:]].round(2)
-    save_table(out, f"strong_attack_{name}" + ("_length_byte" if length_byte else ""), log, subdir="audit")
+    out[out.columns[4:]] = out[out.columns[4:]].round(2)
+    save_table(out, f"strong_attack_{name}_seed{seed}", log, subdir="audit")
     log(out.to_string(index=False))
-
-
-def check_length_byte(d, name):
-    """Strong attack again, counting the second length byte. (Whether the saved O2
-    disguises needed it is measured in bytes by mosquitto_testbed/replay_check.py.)"""
-    check_strong(d, name, length_byte=True)
 
 
 # --------------------------------------------------------------------------- H
@@ -264,8 +266,9 @@ def check_o4():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", default="A,B,C,D,E,G,H")
+    ap.add_argument("--only", default="A,B,C,D,E,H")
     ap.add_argument("--models", default=",".join(MODEL_NAMES))
+    ap.add_argument("--seeds", default="42", help="part E only, e.g. 42,43,44")
     args = ap.parse_args()
     want, names = set(args.only.upper().split(",")), args.models.split(",")
     log.name += "_" + "".join(sorted(want)) + ("" if len(names) == 3 else "_" + "_".join(names))
@@ -281,9 +284,9 @@ def main():
          "groups": v["groups_train"], "classes": classes, "to_int": to_int,
          "legit": to_int[config.NORMAL_CLASS], "full": (X, y)}
     for letter, f in (("B", check_o1), ("C", check_o3_samples), ("D", check_near_copies),
-                      ("E", check_strong), ("G", check_length_byte)):
+                      ("E", check_strong)):
         if letter in want:
-            f(d, names) if letter in "BCD" else [f(d, m) for m in names]
+            f(d, names) if letter in "BCD" else [f(d, m, int(s)) for m in names for s in args.seeds.split(",")]
             log(f"   [{(time.time() - t0) / 60:.1f} min]")
     if "H" in want:
         check_o4()
