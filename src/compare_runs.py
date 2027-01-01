@@ -1,19 +1,40 @@
-import json,glob,re
-c=None
-for f in glob.glob("/root/.claude/projects/-home-user-finalyearproject/*.jsonl"):
-    for l in open(f):
-        if "compare_runs.py" not in l: continue
-        m=json.loads(l).get("message",{}).get("content")
-        if isinstance(m,list):
-            for b in m:
-                if b.get("type")=="tool_use" and "cat > /tmp/p2check/compare_runs.py" in b["input"].get("command",""):
-                    c=b["input"]["command"].split("<<'EOF'\n",1)[1].split("\nEOF\n",1)[0]+"\n"
-open("src/compare_runs.py","w").write(c)
-p="docs/phase1/PHASE1_FINDINGS.md"; s=open(p).read()
-a="gave the same MLP result on two separate runs; the Mac has been run once so\n  far. The\n  likely"
-assert s.count(a)==1; s=s.replace(a,"gave the same MLP result on two separate runs, and so has the Mac (repeated\n  2 Jan 2027). The\n  likely"); open(p,"w").write(s)
-p="HANDOFF.md"; s=open(p).read(); a="## 0. Start here: status, the corrected flaw, and the next step\n"
-assert s.count(a)==1
-s=s.replace(a,a+"\n**2 Jan 2027, full system check: passed.** A clean clone with a fresh environment was run from start to\nfinish on the Mac (O1-O4, audits, live broker, stronger attack, split checks). All 53 tables, 9,005\nvalues, equal the saved ones; timings were not compared. Commands: `HOW_TO_RUN.md`.\n"); open(p,"w").write(s)
-p="docs/FINAL_COMPLETION_AUDIT.md"; s=open(p).read(); a="| Code runs and results reproduce | Done |"
-assert s.count(a)==1; s=s.replace(a,"| Code runs and results reproduce | Done: clean-copy run on 2 January 2027, 53 of 53 tables identical (same Mac) |"); open(p,"w").write(s)
+"""compare_runs.py - do two runs of this project give the same numbers?
+
+    python3 src/compare_runs.py <saved results folder> <new results folder>
+
+Compares every CSV table that both folders hold, cell by cell. Timing columns are
+skipped, because speed changes a little on every run.
+"""
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+old, new = Path(sys.argv[1]), Path(sys.argv[2])
+TIMING = ("latency", "time_s", "runtime", "seconds")
+same = different = cells = 0
+missing = []
+for f in sorted(new.rglob("tables/*.csv")):
+    rel = f.relative_to(new)
+    if not (old / rel).exists():
+        missing.append(str(rel))
+        continue
+    a, b = pd.read_csv(old / rel), pd.read_csv(f)
+    cols = [c for c in b.columns if not any(t in c for t in TIMING)]
+    problem = ""
+    if list(a.columns) != list(b.columns) or len(a) != len(b):
+        problem = f"different shape {a.shape} and {b.shape}"
+    else:
+        for c in cols:
+            bad = ~((a[c] == b[c]) | (a[c].isna() & b[c].isna()))
+            cells += len(b)
+            if bad.any():
+                i = bad.idxmax()
+                problem += f"\n      {c}: {int(bad.sum())} of {len(b)} rows, first: saved {a[c][i]}, new {b[c][i]}"
+    different += bool(problem)
+    same += not problem
+    print(("DIFFERENT " if problem else "same      ") + str(rel) + problem)
+print(f"\n{same} tables identical, {different} different, {cells:,} numbers and labels compared (timings skipped)")
+for m in missing:
+    print("no saved copy to compare:", m)
+sys.exit(1 if different else 0)

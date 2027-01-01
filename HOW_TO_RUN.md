@@ -54,9 +54,9 @@ fresh clone instead.
 | Class weighting check | `python3 src/sensitivity_checks.py` | under 1 min |
 | Broker test, inputs | `python3 mosquitto_testbed/extract_inputs.py` | under 1 min |
 | Broker test | `python3 mosquitto_testbed/replay_check.py` | 7 min |
-| Independent checks, five splits | `python3 src/independent_checks.py --only A,B,C,D,H` | 3 min |
-| Stronger attack, trees | `python3 src/independent_checks.py --only E --models RandomForest,XGBoost --seeds 42,43,44` | 9 min for |
-| Stronger attack, MLP | `python3 src/independent_checks.py --only E --models MLP --seeds 42,43,44,45,46,47,48,49,50,51` | both |
+| Independent checks, five splits | `python3 src/independent_checks.py --only A,B,C,D,H` | 7 min |
+| Stronger attack, trees | `python3 src/independent_checks.py --only E --models RandomForest,XGBoost --seeds 42,43,44` | 2 min |
+| Stronger attack, MLP | `python3 src/independent_checks.py --only E --models MLP --seeds 42,43,44,45,46,47,48,49,50,51` | 6 min |
 
 Seed 42 is the main seed; O3 uses 42, 43 and 44.
 
