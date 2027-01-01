@@ -167,14 +167,32 @@ confirm whether Mosquitto accepts them.
 - What still looks distinctive, stated carefully: changes limited to fields an MQTT
   client controls, duplicates handled, several seeds, re-attack after defence, and a
   broker check.
-- **Wrong reference in the submitted report:** "Vieira, L., et al. (2023)" is by
-  **Vitorino** et al. (*Annals of Telecommunications*).
-- Confirmed as existing with matching title, year and journal: Vaccari 2020, Zeghida
-  2023, Prajisha and Vasudevan 2022 (report 98.35% accuracy on MQTTset), Shibi 2025
-  (95.0%), Khazane 2024. Hindy et al. has a published 2021 version (*Lecture Notes in
-  Networks and Systems*) that should replace the arXiv entry.
-- Worth adding: Mohamed and Taherdoost (2026, ROBUSTIDS), which also finds tree models
+- Prajisha and Vasudevan (2022) report 98.35% accuracy on MQTTset and Shibi and
+  Ramachandran (2025) 95.0%; both seen in the abstracts only.
+- Worth adding: Mohamed and Taherdoost (2026, ROBUSTIDS, 10.3389/fdata.2026.2018905), which also finds tree models
   hard to evade under realistic limits; Flood et al. (2024) on flaws in benchmark data.
+
+### Reference list of the P1 report, checked against Crossref (2 January 2027)
+
+All 25 entries exist. **Ten need correcting:**
+
+| Entry as submitted | Problem | Correct |
+|---|---|---|
+| Vieira, L., et al. (2023) | Wrong authors | **Vitorino, J., Praça, I., & Maia, E.** (2023). *Annals of Telecommunications, 78*(7-8), 401-412. 10.1007/s12243-023-00953-y |
+| Elsi, Z. R. S., & Darmawan, D. (2025) | Wrong co-author, four missing | Elsi, Z. R. S., Stiawan, D., Suprapto, B. Y., Arifin, M. A. S., Idris, M. Y., & Budiarto, R. *21*(5), 63-86. 10.3991/ijoe.v21i05.53485 |
+| Tarish et al. (2026) | Wrong year, no venue, two authors missing | Tarish, H. A., Hassan, R., Zainol Ariffin, K. A., Jaber, M. M., & Ali Kazmi, S. H. (2025). ICEEI 2025, 1-6. 10.1109/iceei68459.2025.11330250 |
+| Yadav et al. (2025) | Three authors missing | Add Reddy, G. V., Karthi, S., & Sugumaran, D. Pages 1184-1189. 10.1109/ic363308.2025.10956964 |
+| Alabdulatif et al. (2024) | Wrong volume, no pages | *80*(3), 3655-3683. 10.32604/cmc.2024.054610 |
+| Alharbi et al. (2024) | No venue | 2024 International Conference on IT Innovation and Knowledge Discovery (ITIKD), 1-14; register gives 2025. 10.1109/itikd63574.2025.11005154 |
+| Hindy et al. (2020), arXiv | Published version exists | (2021). *Lecture Notes in Networks and Systems*, 73-84. 10.1007/978-3-030-64758-2_6 |
+| Bankó, Z., ... Limpek, M. | Wrong initials | Bankó, M. B.; Limpek, M. B. |
+| Sharma, N. | Wrong initial | Sharma, S. |
+| Laghari, S. A. | Wrong initials | Laghari, S. U. A. Pages 139273-139289 |
+
+Also add the article number to Ma et al. (21158) and page numbers and DOIs to the
+conference papers. The other entries match on authors, year and source. Whether each
+paper *says* what the report cites it for has **not** been checked yet.
+Nwachukwu-Nwokeafor is not in Crossref, so treat it as a weak source.
 
 ## 7. Decisions for the supervisor
 
@@ -184,7 +202,7 @@ confirm whether Mosquitto accepts them.
 | 2 | O2-O4 on all rows or MQTT rows only | 99.89% of label conflicts are bare TCP rows | MQTT-only is cleaner | Everything would be re-run and re-explained | Keep all rows; attacks already touch MQTT packets only. Show MQTT-only O1 as a side table |
 | 3 | MQTT-IoT-IDS2020 | O1 says "datasets"; the P1 report promised it; files already on the Mac | Closes a written promise | Only brute force overlaps, so cross-testing says little | One small O1 baseline on it, no attacks, and say why |
 | 4 | Random Forest claim | 4.3 | - | - | Report both attacks; do not claim it is hardened for `malformed` |
-| 5 | The four Phase 1 choices (balanced weights, macro F1, Variant B, no tuning) | `docs/phase1/PHASE1_FINDINGS.md` | Already applied | - | Confirm as they are |
+| 5 | The four Phase 1 choices (headline framing, class weighting, dropping `mqtt.msg`, the small `flood` class) | `docs/phase1/PHASE1_FINDINGS.md` | Already applied | - | Confirm as they are |
 | 6 | Framing | 4.2, 4.3 | "How much of the reported risk is real for MQTT?" fits the evidence | Less dramatic | Adopt |
 
 Approval is needed because each changes what the approved proposal promised or how its
@@ -217,7 +235,8 @@ main result is stated.
 | Broker evidence | Not done |
 | Results, discussion and conclusion chapters | Not done |
 | English and Malay abstracts, 500 words or fewer each | Needs rewriting |
-| Every reference checked against a source | In progress |
+| Every reference exists and is written correctly | Checked; ten corrections to make |
+| Every citation supports its sentence | Not done |
 | Presentation, 20 minutes | Not done |
 | Turnitin, supervisor signature, upload | Student |
 | Final dates for 2026/27 | **Unknown: student to confirm** |

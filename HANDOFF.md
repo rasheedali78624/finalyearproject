@@ -18,8 +18,9 @@ was corrected and re-run on 2 Jan 2027 (section 0).
 | O1 baseline + overfitting check | Final. Reproduced on the Mac. |
 | O2 attack | Rules corrected, audit clean, run on the Mac. Table is seed 42; three-seed range in O3's `known_before`. |
 | O3 defence, O4 trade-off | **Corrected and re-run on the Mac, 2 Jan 2027, three seeds.** |
-| Mosquitto live-broker check | Not run; script needs a rewrite first. |
-| Report corrections | Not done. |
+| Mosquitto live-broker check | Script rewritten and proven on controls; **not yet run on the real packets**. |
+| Completion audit | `docs/FINAL_COMPLETION_AUDIT.md`. **Read it: it narrows three claims below** (MLP attack needs long waits; RF defence weak on `malformed`; near copies). |
+| Report | Still the P1 proposal: results, discussion and conclusion chapters not written. |
 
 If you cannot open the repository, section 13 explains the experiments in full.
 
@@ -235,9 +236,10 @@ Outputs go to `results/phaseN/tables`, `results/phase1/figures`, `results/phase1
 - Four Phase-1 decisions still to confirm with Dr. Bryan: headline framing,
   class weighting, dropping `mqtt.msg`, the small `flood` class (see
   `PHASE1_FINDINGS.md` §6).
-- Mosquitto validity check: not run. `mosquitto_testbed/replay_check.py` counts a
-  packet as accepted once sent, without waiting for the broker's reply; rewrite
-  it before use. Mosquitto is not yet installed on the Mac (`brew install mosquitto`).
+- Mosquitto validity check: rewritten 2 Jan 2027, not yet run on the real packets
+  (`mosquitto_testbed/README.md`). Mosquitto is not on the Mac yet; installing it with
+  Homebrew also upgrades `libevent`, so it needs Rasheed's go-ahead.
+- Decisions for Dr. Bryan, with recommendations: `docs/FINAL_COMPLETION_AUDIT.md` section 7.
 - The O2 per-class table is a single-seed run; O3/O4 now repeat over three seeds (range, not a
   confidence interval).
 - Bare TCP rows are excluded from the attack (sender unknown); tell Dr. Bryan.
@@ -257,6 +259,15 @@ Outputs go to `results/phaseN/tables`, `results/phase1/figures`, `results/phase1
 
 ## 12. Session log (newest first; add an entry before handing back)
 
+- **2 Jan 2027 (completion audit).** Found the official rubric on the Mac (August 2025
+  briefing). Added `src/independent_checks.py`; ran it on the real data. O1 reproduces to
+  4 decimals; defended models rebuild identically; outside `malformed` the defence still
+  gives 0.00% against about 2,240 tries per packet. New: MLP attack success falls from 73.58% to
+  10.58% if the extra wait is at most 1 s; defended RF on `malformed` is 49.83% under the
+  stronger attack (50.17% undefended); 27.85% of test rows are near copies. Two small code
+  defects found, neither changes a score, **not yet fixed**. Broker test rewritten. Ten
+  references need correcting. Next: run the broker test, fix the two defects and re-run
+  O2-O4 once, supervisor decisions, write the report.
 - **2 Jan 2027.** Corrected O3/O4 run on Rasheed's Mac (through a connection they
   approved). Added `o3_overlap_check.py`. Findings and the three documents updated.
 - **1 Jan 2027.** Handoff refreshed. Found the O3/O4 test-row flaw (section 0)
