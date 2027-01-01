@@ -14,6 +14,9 @@ This script answers, per model:
   3. Of the disguises that still beat the defended model, how many are identical
      to a real LEGITIMATE packet? No detector that sees only these 20 fields can
      separate those two packets, whatever it is trained on.
+  4. Before any model is involved: how many attacker packets of each class equal
+     a real legitimate packet on every field except tcp.time_delta (so that
+     waiting is all the attacker has to do)? And what is the commonest one?
 """
 import argparse
 from collections import Counter, defaultdict
@@ -22,10 +25,11 @@ import numpy as np
 import pandas as pd
 
 import config
+import constraints as K
 import phase3_defence as D
 from data_loader import encode, load_raw, variant_b
 from models import fit_model
-from phase2_attacks import run_attack, unseen_changes
+from phase2_attacks import ATTACK_CLASSES, run_attack, unseen_changes
 from utils import Logger, save_table
 
 log = Logger("o3_overlap_check")
@@ -37,6 +41,35 @@ def label_lookup(X, y, classes):
     for r, c in zip(X, y):
         d[r.tobytes()].add(classes[c])
     return d
+
+
+def timing_only_lookalikes(Xte, yte, Xall, yall, classes):
+    """Part 4. Uses the data only, no model."""
+    t = K.IDX["tcp.time_delta"]
+    rest = [i for i in range(len(K.FEATURES)) if i != t]
+    legit_i = classes.index(config.NORMAL_CLASS)
+    shapes = {r.tobytes() for r in Xall[yall == legit_i][:, rest]}
+    log("\n### Attacker packets that differ from a real legitimate packet ONLY in timing ###")
+    out, seen = [], Counter()
+    for cls in ATTACK_CLASSES:
+        rows = np.array([x for x in Xte[yte == classes.index(cls)] if K.in_attack_scope(x)])
+        same = [r.tobytes() for r in rows[:, rest] if r.tobytes() in shapes]
+        seen.update(same)
+        out.append({"class": cls, "attacker_packets": len(rows), "timing_only": len(same),
+                    "pct": round(100 * len(same) / len(rows), 2)})
+    df = pd.DataFrame(out)
+    save_table(df, "o3_timing_only_lookalikes", log, subdir="phase3")
+    log(df.to_string(index=False))
+    if seen:
+        shape, n = seen.most_common(1)[0]
+        v = np.frombuffer(shape)
+        log(f"  commonest shape ({n} attacker test packets): " + ", ".join(
+            f"{K.FEATURES[i]}={v[j]:g}" for j, i in enumerate(rest) if v[j] != 0))
+        match = (Xall[:, rest] == v).all(axis=1)
+        for c in np.unique(yall[match]):
+            d = Xall[match & (yall == c)][:, t]
+            log(f"  all packets of this shape labelled {classes[c]}: {len(d)}; time since previous "
+                f"packet, median {np.median(d):.4f}s; 0.9s or more: {int((d >= 0.9).sum())}")
 
 
 def main():
@@ -58,6 +91,7 @@ def main():
     in_train, in_test = label_lookup(Xtr, ytr, classes), label_lookup(Xte, yte, classes)
     legit = config.NORMAL_CLASS
     is_legit = lambda v: legit in in_train.get(v.tobytes(), ()) or legit in in_test.get(v.tobytes(), ())
+    timing_only_lookalikes(Xte, yte, np.vstack([Xtr, Xte]), np.concatenate([ytr, yte]), classes)
     parts = D.training_parts(ytr, vb["groups_train"], seed)
     grid = unseen_changes(cset, np.random.default_rng(seed + 1000), 4 * args.budget)
     cache = {"known": {}, "unseen": {}}
