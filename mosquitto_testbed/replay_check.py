@@ -22,7 +22,9 @@ answer FROM THE BROKER. Sending a packet is never counted as acceptance.
 
 Parts: 1 controls (known good and known bad packets: can this test fail at all?),
 2 disguised packets from O2, 3 real captured attack payloads before and after the
-same kind of disguise, 4 a sample sent after really waiting the chosen delay.
+same kind of disguise, 4 a sample sent after really waiting the chosen delay,
+5 how long the broker lets a client sit silent before logging in
+(`--only-idle` runs just part 5, about a minute).
 """
 import asyncio
 import gzip
@@ -326,9 +328,18 @@ def controls():
     return good, bad
 
 
+async def idle_login(t):
+    """CONNECT sent after the connection has been open and silent for a while."""
+    await t.many([dict(raw=connect(t.tag()), wait=float(w), part="5 idle before login", group="CONNECT", item=w)
+                  for w in range(2, 62, 2)], 30)
+
+
 async def run_all(data):
     listener = await Listener().start()
     t = Tester(listener)
+    if data is None:
+        await idle_login(t)
+        return t.rows
     good, bad = controls()
     for what, packets in (("good", good), ("bad", bad)):
         for name, raw in packets.items():
@@ -368,6 +379,7 @@ async def run_all(data):
         jobs.append(dict(raw=from_features(new, t.tag()), wait=wait, part="4 real wait", group=e["class"],
                          item=int(i), model=e["model"], version="new", waited_s=round(wait, 3)))
     await t.many(jobs, 75)
+    await idle_login(t)
     return t.rows
 
 
@@ -405,7 +417,8 @@ def main():
     if not exe:
         sys.exit("Mosquitto is not installed. On a Mac: brew install mosquitto")
     OUT.mkdir(parents=True, exist_ok=True)
-    data = json.load(gzip.open(HERE / "inputs" / "broker_test_inputs.json.gz"))
+    idle = "--only-idle" in sys.argv
+    data = None if idle else json.load(gzip.open(HERE / "inputs" / "broker_test_inputs.json.gz"))
     lines = []
 
     def say(x=""):
@@ -415,7 +428,7 @@ def main():
     version = subprocess.run([exe, "-h"], capture_output=True, text=True).stdout.splitlines()[0]
     say(f"{version}; MQTT 3.1.1; {platform.platform()}; Python {platform.python_version()}; "
         f"{datetime.now():%Y-%m-%d %H:%M}")
-    log_path = OUT / "mosquitto_log.txt"
+    log_path = OUT / ("mosquitto_log_idle.txt" if idle else "mosquitto_log.txt")
     with open(log_path, "w") as log:
         broker = subprocess.Popen([exe, "-c", str(CONF), "-v"], stdout=log, stderr=subprocess.STDOUT)
         try:
@@ -431,6 +444,14 @@ def main():
             broker.wait(10)
     add_log_evidence(rows, log_path.read_text(errors="replace"))
     df = pd.DataFrame(rows)
+    i5 = df[df.part == "5 idle before login"]
+    ok, cut = i5[i5.outcome == "accepted"]["item"], i5[i5.outcome == "closed_by_broker"]["item"]
+    say(f"5. SILENT BEFORE LOGIN: still accepted after {ok.max()} s, cut off from {cut.min()} s; "
+        f"clean cut-off: {bool(ok.max() < cut.min())}")
+    if idle:
+        save_table(i5[["item", "outcome", "reply"]].rename(columns={"item": "silent_s"}), "idle_before_login",
+                   say, subdir="broker")
+        return
     (OUT / "tables").mkdir(exist_ok=True)
     df.to_csv(OUT / "every_packet.csv", index=False)
 
