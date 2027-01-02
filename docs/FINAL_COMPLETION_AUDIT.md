@@ -269,7 +269,7 @@ main result is stated.
 | Broker evidence | Done |
 | Results and discussion (chapter 5) | Drafted 2 January 2027; needs the student's reading and supervisor decisions 1 and 4 |
 | Implementation (chapter 4) | Drafted 2 January 2027; needs the student's reading |
-| Conclusion (chapter 6) | Not done |
+| Conclusion (chapter 6) | Drafted 2 January 2027; needs the student's reading. It rates O1 and O2 "achieved in part", which depends on supervisor decision 3 |
 | English and Malay abstracts, 500 words or fewer each | Needs rewriting |
 | Every reference exists and is written correctly | Checked; ten corrections to make |
 | Every citation supports its sentence | Not done |
