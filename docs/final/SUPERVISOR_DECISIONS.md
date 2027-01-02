@@ -3,6 +3,12 @@
 Project: Evaluating and Improving the Adversarial Robustness of Machine Learning-Based Intrusion Detection in MQTT IoT Networks.
 Prepared 2 January 2027. **No approval is recorded for any item below.** The report already follows the recommended option, so that it can be read as a whole. Each can still be changed.
 
+## The one question to start with
+
+Is O2 acceptable as "achieved in part"? Its wording includes attack functionality. Testing this needs a load test on a broker, which has not been done.
+
+## All decisions
+
 | # | Decision | Recommendation | Why | If you decide otherwise |
 |---|---|---|---|---|
 | 1 | Main result for O2 | Waits of up to 1 second as the main result, 60 seconds as the upper bound | A packet per minute is valid but is no longer a flood. MLP: 13.98% at 1 s, 60.73% at 60 s | The abstract, chapters 5-6 and slide 10 change. No new runs |
@@ -18,7 +24,3 @@ Prepared 2 January 2027. **No approval is recorded for any item below.** The rep
 1. After exact copies are removed, many test rows still resemble training rows. With near copies kept together, macro F1 falls from about 0.80-0.86 to 0.62-0.64.
 2. All models label most normal packets as attacks once these are changed slightly (58-73% before the defence, 70-76% after).
 3. An error in the stronger attack was corrected. Only the MLP figures at 60 seconds changed.
-
-## The one question to start with
-
-Is O2 acceptable as "achieved in part"? Its wording includes attack functionality. Testing this needs a load test on a broker, which has not been done.
