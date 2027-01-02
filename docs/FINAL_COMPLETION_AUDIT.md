@@ -1,5 +1,8 @@
 # Final completion audit
 
+> **Replaced on 2 January 2027 by `docs/final/TECHNICAL_AUDIT.md`.** Kept as history. These figures here are out of date:
+> MLP 52.02% and 14.04% (now 60.73% and 15.88%), "4 of 10 starts" (now 5), and the five stricter splits.
+
 **Started 2 January 2027 (Malaysia time).** Stage reached: initial assessment (stages 1-7).
 Implementation work (stage 8) has started only where it was safe and reversible.
 

@@ -13,6 +13,15 @@ was corrected and re-run on 2 Jan 2027 (section 0).
 
 ## 0. Start here: status, the corrected flaw, and the next step
 
+**2 Jan 2027, final review done. This entry replaces the older ones below where they differ.**
+Current report: `P2_Research_Report_FINAL_v2.docx` (private; 99 pages in LibreOffice, 20,235 words, 36 tables, 13 figures,
+30 references). Slides: `P2_Presentation_20min_FINAL_v2.pptx`. Read `docs/final/` first: results register, technical audit,
+citation audit, decisions, questions, checklist, change log.
+New: the stronger attack was corrected (MLP at 60 s: 60.73 -> 15.88%, fails in 5 of 10 runs); twenty random splits (macro F1
+0.62-0.64 when near copies stay together); a random-sample control (the defence beats random changes for XGBoost only);
+a false alarm check (most changed normal packets are called attacks). Chapter 3 now says what was done.
+Open: seven supervisor decisions, the 2026/27 rubric and dates, a load test for O2, the student's own reading.
+
 **2 Jan 2027, full report joined.** `P2_Research_Report_FULL_DRAFT.docx` in `/Users/rasheedali/Downloads/P1/report_p2/`:
 88 pages in LibreOffice, 16,919 words in six chapters, 12 figures, 32 tables, 29 references, new English (385 words)
 and Malay (362 words) abstracts. Made by `report_tools/build_report.py`; rebuild it after any chapter change, and do

@@ -58,18 +58,36 @@ fresh clone instead.
 | Class weighting check | `python3 src/sensitivity_checks.py` | under 1 min |
 | Broker test, inputs | `python3 mosquitto_testbed/extract_inputs.py` | under 1 min |
 | Broker test | `python3 mosquitto_testbed/replay_check.py` | 7 min |
-| Independent checks, five splits | `python3 src/independent_checks.py --only A,B,C,D,H` | 7 min |
+| Independent checks (its five stricter splits are replaced by the random splits below) | `python3 src/independent_checks.py --only A,B,C,D,H` | 7 min |
 | Stronger attack, trees | `python3 src/independent_checks.py --only E --models RandomForest,XGBoost --seeds 42,43,44` | 2 min |
 | Stronger attack, MLP | `python3 src/independent_checks.py --only E --models MLP --seeds 42,43,44,45,46,47,48,49,50,51` | 6 min |
+| The stronger attack covers the first one | `python3 src/test_dense_attack.py` | seconds |
+| Near copies | `python3 src/near_duplicate_check.py` | about 1 min |
+| Near copies, by message shape | `python3 src/near_duplicate_check.py --templates` | about 1 min |
+| Twenty random splits | `python3 src/random_group_splits.py --group record` | a few min |
+| The same, near copies together | `python3 src/random_group_splits.py --group shape` | a few min |
+| The same, message shapes together | `python3 src/random_group_splits.py --group template` | a few min |
+| Random samples as a control | `python3 src/random_noise_control.py` | a few min |
+| False alarms on changed normal packets | `python3 src/false_alarm_check.py` | about 2 min |
+| Results register | `python3 src/results_register.py` | seconds |
 
-Seed 42 is the main seed; O3 uses 42, 43 and 44.
+Seed 42 is the main seed; O3 uses 42, 43 and 44. The random splits use seeds that the program sets itself.
 
 ## 4. What you should get
 
 Macro F1 on de-duplicated data: Random Forest 0.8559, XGBoost 0.8673, MLP 0.8030. Attack success,
 known changes, three seeds: Random Forest 10.52 to 6.34%, XGBoost 16.48 to 6.62%, MLP 55.51 to 7.78%.
 Second dataset, de-duplicated: 0.8202, 0.8299, 0.6508.
-The reference tables are in `docs/phase1/` and `docs/phase2/mac_run_20270102_rulefix/`.
+Stronger attack on the MLP, ten seeds, waits up to 60 s: 60.73% before and 15.88% after the defence.
+The reference tables are in `docs/phase1/`, `docs/phase2/mac_run_20270102_rulefix/` and
+`docs/phase2/mac_run_20270102_final_checks/`. Every reported value, with its source file, is in
+`docs/final/MASTER_RESULTS_REGISTER.csv`.
+
+| Folder | What the programs write there |
+|---|---|
+| `results/phase1/tables/` | Detection, cross-validation, second dataset |
+| `results/phase2/tables/` | Attack, defence, trade-off |
+| `results/audit/tables/` | Stronger attack, splits, near copies, control, false alarms |
 
 To compare a new run with a saved one, number by number:
 
@@ -77,8 +95,8 @@ To compare a new run with a saved one, number by number:
 python3 src/compare_runs.py <saved results folder> <new results folder>
 ```
 
-The two second-dataset programs were added after the check below; they were run twice with
-identical tables, but not from a clean clone.
+The two second-dataset programs and the last nine rows of the table above were added after the check
+below. They have not been run from a clean clone. The control rebuilt the saved models and gave the same values.
 
 **Checked on 2 January 2027:** a clean clone with a fresh environment gave 53 of 53 tables identical
 (9,005 values; speed is not compared). That was on the same Mac. On a different type of computer the
