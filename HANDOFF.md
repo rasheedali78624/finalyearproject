@@ -13,13 +13,21 @@ was corrected and re-run on 2 Jan 2027 (section 0).
 
 ## 0. Start here: status, the corrected flaw, and the next step
 
+**2 Jan 2027, full report joined.** `P2_Research_Report_FULL_DRAFT.docx` in `/Users/rasheedali/Downloads/P1/report_p2/`:
+88 pages in LibreOffice, 16,919 words in six chapters, 12 figures, 32 tables, 29 references, new English (385 words)
+and Malay (362 words) abstracts. Made by `report_tools/build_report.py`; rebuild it after any chapter change, and do
+not edit the joined file first, or those edits are lost. Following the UM template: outer cover, year 2027, title above each abstract,
+Roman page numbers, front pages and references in the contents list. Tables of chapters 1-3 now look like those of 4-6.
+The old signatures and dates were removed on purpose: both declarations must be signed again. **Not yet done:**
+opening it in Word (page numbers come from LibreOffice; Select All, Fn+F9), a Malay speaker's check, supervisor review.
+
 **2 Jan 2027, second dataset and chapters 1-3.** O1 was repeated on MQTT-IoT-IDS2020 (already on the Mac):
 de-duplicated macro F1 RF 0.8202, XGBoost 0.8299, MLP 0.6508. Detectors trained on MQTTset raise false alarms
 on 87-90% of its normal traffic (`docs/phase1/SECOND_DATASET_RESULTS.md`; a first run with a connection error
 is withdrawn there). Chapters 4-6 now include this, so **table numbers moved**: from 4.5 on by one, from 5.5
 on by two; O1 is now rated achieved. Corrected chapters 1-3 are a new Word file made by `build_ch123.py` from
 the untouched P1 report, with a separate list of changes for Dr. Bryan. Chapter 3 stays the plan and points
-to section 4.11 for the changes. Next: both abstracts, one joined report, the presentation.
+to section 4.11 for the changes. Next: the presentation.
 
 **2 Jan 2027, full system check: passed.** A clean clone with a fresh environment was run from start to
 finish on the Mac (O1-O4, audits, live broker, stronger attack, split checks). All 53 tables, 9,005
@@ -46,7 +54,7 @@ Dr. Bryan's approval. With waits of at most 1 s, adversarial training made the M
 | O3 defence, O4 trade-off | **Corrected and re-run on the Mac, 2 Jan 2027, three seeds** (twice: the second time after two packet-rule fixes; use the second, `docs/phase2/mac_run_20270102_rulefix/`). |
 | Mosquitto live-broker check | **Done, 2 Jan 2027** (`docs/phase2/BROKER_TEST_RESULTS.md`): all 5,835 disguises accepted; 440 report-set MLP ones fail if the real wait is included. |
 | Completion audit | `docs/FINAL_COMPLETION_AUDIT.md`. **Read it: it narrows four claims** (MLP attack mostly needs long waits; MLP defence unreliable; RF defence weak on `malformed`; near copies). |
-| Report | **Chapters 4 (implementation), 5 (results and discussion) and 6 (conclusion) drafted, 2 Jan 2027**, as separate Word files on the Mac: `/Users/rasheedali/Downloads/P1/report_p2/` (built by `build_ch4.py`, `build_ch5.py` and `build_ch6.py` there). Not in Git on purpose: this repository is public. Corrected chapters 1–3 are there too. The abstracts and the merged report are not done. |
+| Report | **Chapters 4 (implementation), 5 (results and discussion) and 6 (conclusion) drafted, 2 Jan 2027**, as separate Word files on the Mac: `/Users/rasheedali/Downloads/P1/report_p2/` (built by `build_ch4.py`, `build_ch5.py` and `build_ch6.py` there). Not in Git on purpose: this repository is public. Corrected chapters 1–3 and the joined report with both abstracts are there too. |
 
 If you cannot open the repository, section 13 explains the experiments in full.
 

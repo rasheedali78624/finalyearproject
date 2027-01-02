@@ -256,8 +256,8 @@ main result is stated.
 
 1. ~~Broker test, the two small fixes, one confirming re-run~~ (done).
 2. Supervisor decisions 1-6.
-3. Report: ~~new chapters 4-6, corrected chapters 1-3~~ (drafted); rewrite the abstracts and
-   join everything into one new file.
+3. Report: ~~new chapters 4-6, corrected chapters 1-3~~ (drafted); ~~abstracts and one joined
+   file~~ (drafted 2 January 2027).
 4. Reproducibility guide, references, presentation.
 5. Final check, Turnitin, signature, submission.
 
@@ -271,8 +271,10 @@ main result is stated.
 | Implementation (chapter 4) | Drafted 2 January 2027; needs the student's reading |
 | Conclusion (chapter 6) | Drafted 2 January 2027; needs the student's reading. It rates O2 "achieved in part" (attack effect not tested) and the others "achieved" |
 | Corrected chapters 1-3 | Drafted 2 January 2027 as a new file, with a list of changes; needs the student's reading |
-| English and Malay abstracts, 500 words or fewer each | Needs rewriting |
-| Every reference exists and is written correctly | Done for chapters 1-3: 29 entries, ten corrected, four added; chapters 4-6 get the same list when joined |
+| English and Malay abstracts, 500 words or fewer each | Written 2 January 2027 (385 and 362 words); the Malay one needs a Malay speaker's check |
+| One joined report | Done 2 January 2027 as a new file (`report_tools/`); needs opening in Word, reading and the supervisor's review |
+| Declaration | Old signatures removed; student and witness must sign again |
+| Every reference exists and is written correctly | Done for chapters 1-3: 29 entries, ten corrected, four added; one list in the joined report, every citation matched to an entry |
 | Every citation supports its sentence | Not done |
 | Presentation, 20 minutes | Not done |
 | Turnitin, supervisor signature, upload | Student |
