@@ -155,6 +155,11 @@ for m in NAMES:
                        ("malformed_1s", "dense attack, up to 1 s, malformed class (%)")):
             add("CTL", "Random-sample control", B, m, f"samples added: {k}", "42-44", t + ", mean (range)", mr(g[col], 4 if col == "macro_f1" else 2), s)
 
+    s = f"audit/tables/false_alarms_{m}.csv"
+    for k, g in read(s).groupby("added", sort=False):
+        for col, t in (("alarm_unchanged_pct", "false alarms on unchanged normal packets (%)"), ("alarm_changed_pct", "false alarms on randomly changed normal packets (%)")):
+            add("CTL", "False alarm check", B, m, f"samples added: {k}", "42-44", t + ", mean (range)", mr(g[col]), s)
+
 # ---------- O4 ----------
 s = "phase4/tables/o4_tradeoff.csv"
 for r in read(s).to_dict("records"):
