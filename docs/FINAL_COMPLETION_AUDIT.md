@@ -34,7 +34,7 @@ newer rubric or timeline may exist.
 
 | Requirement | Source document | Current implementation | Evidence | Status | Required action |
 |---|---|---|---|---|---|
-| Report: elaborate clearly on the implementation, consistently throughout (15) | P2 supervisor rubric 1 | Code complete; report has no implementation chapter | `src/`; P1 report has chapters 1-3 only | **Not satisfied** | Write chapter 4 |
+| Report: elaborate clearly on the implementation, consistently throughout (15) | P2 supervisor rubric 1 | Code complete; chapter 4 drafted 2 January 2027 | `src/`; `report_p2/` on the Mac | **Partially satisfied** | Student to read it; merge into the report |
 | Report: present and justify the project, discuss and interpret the results, objectives achieved (20) | P2 supervisor rubric 2 | Results exist in notes, not in the report | `docs/phase2/O2_O4_FINDINGS.md`, section 4 below | **Not satisfied** | Write chapters 5 and 6 |
 | Report: structured, in the required format (5) | P2 supervisor rubric 3; UM thesis guidelines 2021 | P1 format corrected after the supervisor's ten comments | P1 final report | **Partially satisfied** | Keep the format, extend to all chapters, Malay abstract, new declaration |
 | Presentation: present and justify the project (8) | P2 panel rubric 1 | P1 slides only | P1 slide deck | **Not satisfied** | New 20-minute deck |
@@ -106,6 +106,12 @@ Attack success (%), dense search of about 2,240 versions per PUBLISH packet inst
 | 0.1 s | 7.26 (0.37) | 0.04 (0.00) | 6.79 (0.27) |
 | 1 s | 10.62 (0.74) | 16.48 (0.09) | 10.58 (0.64) |
 | 60 s (project's limit) | 10.62 (0.74) | 16.48 (0.09) | 73.58 (67.28) |
+
+**Found 2 January 2027 while writing chapter 4:** the project's 120 tries repeat each other. In the
+report set a PUBLISH packet gets at most 34 different versions and a CONNECT packet at most 39, because
+the random combinations use the same few values. No result is wrong, but the known-list attack is weaker
+than "120 tries" suggests, so the stronger attack is the one to rely on. The unseen list hardly repeats
+(at most 16 of 120 in 1,073 packets checked). Chapters 4 and 5 say this.
 
 In the project's saved MLP evasions the median added wait is 60 s for `dos` and
 `bruteforce`. Packets sent a minute apart are valid MQTT but no longer a flood.
@@ -262,7 +268,8 @@ main result is stated.
 | Code runs and results reproduce | Done: clean-copy run on 2 January 2027, 53 of 53 tables identical (same Mac) |
 | Broker evidence | Done |
 | Results and discussion (chapter 5) | Drafted 2 January 2027; needs the student's reading and supervisor decisions 1 and 4 |
-| Implementation (chapter 4) and conclusion (chapter 6) | Not done |
+| Implementation (chapter 4) | Drafted 2 January 2027; needs the student's reading |
+| Conclusion (chapter 6) | Not done |
 | English and Malay abstracts, 500 words or fewer each | Needs rewriting |
 | Every reference exists and is written correctly | Checked; ten corrections to make |
 | Every citation supports its sentence | Not done |

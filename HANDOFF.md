@@ -17,6 +17,11 @@ was corrected and re-run on 2 Jan 2027 (section 0).
 finish on the Mac (O1-O4, audits, live broker, stronger attack, split checks). All 53 tables, 9,005
 values, equal the saved ones; timings were not compared. Commands: `HOW_TO_RUN.md`.
 
+**2 Jan 2027, chapter 4 (implementation) drafted.** Same folder as chapter 5 on the Mac
+(`build_ch4.py`, which needs `report_word.py`; reuse that module for chapter 6). Table 4.10 lists every
+departure from the P1 plan. New fact in both chapters: the 120 tries hold at most 34 different versions
+of a PUBLISH packet (audit 4.2).
+
 **2 Jan 2027, chapter 5.** It reports the 1-second wait as the main O2 result, 60 seconds as the upper
 bound, and claims a working defence for XGBoost only. These follow audit section 7 and still need
 Dr. Bryan's approval. With waits of at most 1 s, adversarial training made the MLP *worse* on
@@ -29,7 +34,7 @@ Dr. Bryan's approval. With waits of at most 1 s, adversarial training made the M
 | O3 defence, O4 trade-off | **Corrected and re-run on the Mac, 2 Jan 2027, three seeds** (twice: the second time after two packet-rule fixes; use the second, `docs/phase2/mac_run_20270102_rulefix/`). |
 | Mosquitto live-broker check | **Done, 2 Jan 2027** (`docs/phase2/BROKER_TEST_RESULTS.md`): all 5,835 disguises accepted; 440 report-set MLP ones fail if the real wait is included. |
 | Completion audit | `docs/FINAL_COMPLETION_AUDIT.md`. **Read it: it narrows four claims** (MLP attack mostly needs long waits; MLP defence unreliable; RF defence weak on `malformed`; near copies). |
-| Report | **Chapter 5 (results and discussion) drafted, 2 Jan 2027**, as a separate Word file on the Mac: `/Users/rasheedali/Downloads/P1/report_p2/` (built by `build_ch5.py` there). Not in Git on purpose: this repository is public. Chapters 4 and 6, corrected chapters 1–3 and the abstracts are not written. |
+| Report | **Chapters 4 (implementation) and 5 (results and discussion) drafted, 2 Jan 2027**, as separate Word files on the Mac: `/Users/rasheedali/Downloads/P1/report_p2/` (built by `build_ch4.py` and `build_ch5.py` there). Not in Git on purpose: this repository is public. Chapter 6, corrected chapters 1–3 and the abstracts are not written. |
 
 If you cannot open the repository, section 13 explains the experiments in full.
 
