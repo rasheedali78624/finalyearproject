@@ -189,7 +189,9 @@ def variants_of(x, cls):
     elif x[MT] in VARIABLE_LENGTH:
         pads += [*range(1, 17), 20, 24, 28, 32, 40, 48, 56, 64, 80, 96, 112, 120, 128, 160, 192,
                  224, 256, 320, 384, 448, 512, 576, 640]
-    pads = [p for p in pads if p == 0 or x[ML] + p <= K.MQTT_LEN_CAP]
+    if len(pads) > 1:
+        pads.append(K.MQTT_LEN_CAP - x[ML])      # up to the limit exactly, as the main attack does
+    pads = sorted({p for p in pads if p == 0 or (p > 0 and x[ML] + p <= K.MQTT_LEN_CAP)})
     kas = [x[KA]] + ([0, 1, 10, 60, 300, 3600, 65535] if connect and cls != "slowite" else [])
     D, P, A = (g.ravel() for g in np.meshgrid(extra, pads, kas, indexing="ij"))
     V = np.repeat(x[None], len(D), axis=0)
