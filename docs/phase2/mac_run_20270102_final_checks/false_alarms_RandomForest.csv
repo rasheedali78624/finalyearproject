@@ -1,0 +1,10 @@
+model,seed,added,packets,alarm_unchanged_pct,alarm_changed_pct,alarm_changed_up_to_1s_pct
+RandomForest,42,none,1719,0.0,67.6,75.31
+RandomForest,42,adversarial,1719,0.0,74.29,81.09
+RandomForest,42,random,1719,0.0,75.28,83.01
+RandomForest,43,none,1719,0.0,62.3,64.6
+RandomForest,43,adversarial,1719,0.0,76.61,81.24
+RandomForest,43,random,1719,0.0,65.68,70.21
+RandomForest,44,none,1719,0.0,65.79,68.82
+RandomForest,44,adversarial,1719,0.0,76.09,80.39
+RandomForest,44,random,1719,0.0,75.45,79.12

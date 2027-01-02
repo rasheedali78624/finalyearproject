@@ -1,0 +1,10 @@
+model,seed,added,packets,alarm_unchanged_pct,alarm_changed_pct,alarm_changed_up_to_1s_pct
+XGBoost,42,none,1719,0.12,72.74,78.12
+XGBoost,42,adversarial,1719,0.23,72.77,78.21
+XGBoost,42,random,1719,0.12,74.26,81.07
+XGBoost,43,none,1719,0.12,71.05,72.0
+XGBoost,43,adversarial,1719,0.12,72.51,74.42
+XGBoost,43,random,1719,0.12,70.7,71.41
+XGBoost,44,none,1719,0.12,74.9,78.19
+XGBoost,44,adversarial,1719,0.23,75.39,79.04
+XGBoost,44,random,1719,0.12,75.36,78.98

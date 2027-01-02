@@ -1,0 +1,10 @@
+model,seed,added,packets,alarm_unchanged_pct,alarm_changed_pct,alarm_changed_up_to_1s_pct
+MLP,42,none,1719,3.9,53.27,53.54
+MLP,42,adversarial,1719,0.41,74.59,68.64
+MLP,42,random,1719,0.41,69.33,58.41
+MLP,43,none,1719,0.41,61.04,46.98
+MLP,43,adversarial,1719,0.41,63.55,52.63
+MLP,43,random,1719,0.41,60.92,48.25
+MLP,44,none,1719,3.9,59.87,46.81
+MLP,44,adversarial,1719,0.41,72.2,67.52
+MLP,44,random,1719,0.41,72.31,67.72
