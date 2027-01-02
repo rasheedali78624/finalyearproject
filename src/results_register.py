@@ -118,8 +118,9 @@ for (m, c), g in v.groupby(["model", "constraint_set"], sort=False):
         add("O2", "Evasion, 120 attempts per packet", B, m, f"{cond}, waits up to 60 s, class {r['class']}", "42", "attack success (%) / packets attacked", f"{r['attack_success_rate']:.2f} / {int(r['evaluated']):,}", s)
     add("O2", "Evasion, 120 attempts per packet", B, m, f"{cond}, waits up to 60 s, mean of five classes", "42", "attack success (%)", f"{g.attack_success_rate.mean():.2f}", s)
     add("O2", "Evasion, 120 attempts per packet", B, m, f"{cond}, waits up to 60 s, mean without malformed", "42", "attack success (%)", f"{g[g['class'] != 'malformed'].attack_success_rate.mean():.2f}", s)
-parts = [pd.read_csv(p, encoding="utf-8-sig") for p in sorted((RES / "audit/tables").glob("strong_attack_*_seed*.csv"))]
+parts = [pd.read_csv(p, encoding="utf-8-sig") for p in sorted((RES / "audit/tables").glob("strong_attack_*_seed[0-9][0-9].csv"))]
 allseeds = pd.concat(parts, ignore_index=True)
+assert len(parts) == 16 and not allseeds.duplicated(["model", "seed", "state", "max_extra_wait_s"]).any(), "a run is missing or counted twice"
 allseeds.to_csv(RES / "audit/tables/strong_attack_all_seeds.csv", index=False)
 s = "audit/tables/strong_attack_all_seeds.csv"
 for (m, st, w), g in allseeds.groupby(["model", "state", "max_extra_wait_s"]):
