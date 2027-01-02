@@ -1,0 +1,10 @@
+file,class,rows,connections,distinct_rows,distinct_rows_without_time_gap
+normal,normal,1056230,88199,49586,83
+scan_A,normal,70768,5941,12028,73
+scan_A,scan_A,40624,20026,2322,7
+scan_sU,normal,210819,17675,23009,77
+scan_sU,scan_sU,22436,22434,23,22
+mqtt_bruteforce,normal,32164,2854,13504,12
+mqtt_bruteforce,mqtt_bruteforce,10013142,1000430,13315,30
+sparta,normal,947177,79112,42921,87
+sparta,sparta,19728943,967447,311980,23

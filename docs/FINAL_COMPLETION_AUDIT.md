@@ -49,11 +49,11 @@ newer rubric or timeline may exist.
 
 | Requirement | Source document | Current implementation | Evidence | Status | Required action |
 |---|---|---|---|---|---|
-| O1: implement models on public MQTT dataset**s**, baseline performance | P1 report 1.4 | Three models, one dataset | Retrained in this audit, identical to 4 decimals | **Partially satisfied** | Small baseline on MQTT-IoT-IDS2020, or amend the wording (decision 3) |
+| O1: implement models on public MQTT dataset**s**, baseline performance | P1 report 1.4 | Three models on MQTTset and on MQTT-IoT-IDS2020 | Retrained in this audit, identical to 4 decimals; `docs/phase1/SECOND_DATASET_RESULTS.md` | **Fully satisfied** | Tell the supervisor (decision 3) |
 | O2: attacks that keep protocol validity **and attack functionality**; measure impact | P1 report 1.4 | Attack done. Validity confirmed by a real broker. Functionality not protected against long waits | Sections 4.2, 4.5 | **Partially satisfied** | Report by waiting time |
 | O3: constraint-aware defence under adaptive re-attack | P1 report 1.4 | Adversarial training, known and unseen re-attack, three seeds | Section 4.3 | **Fully satisfied** as an evaluation; the defence itself works for the trees only | Report the stronger attack and the ten starts |
 | O4: robustness, accuracy, efficiency trade-off | P1 report 1.4 | Table and figure | Recomputed from O3, identical | **Fully satisfied** | State that latency was measured on a laptop |
-| Cross-dataset validation, "a deliverable of phase one" | P1 report ch. 3 and abstract | Not done | - | **Not satisfied** | Decision 3 |
+| Cross-dataset validation, "a deliverable of phase one" | P1 report ch. 3 and abstract | Field mapping and one cross test (legitimate against brute force) | `docs/phase1/SECOND_DATASET_RESULTS.md` | **Fully satisfied** for the one shared attack type | State that detectors did not transfer |
 | Every adversarial sample replayed on Mosquitto; protocol validity rate | P1 report 3.6, Table 3.6 | Every seed-42 disguise, both sets, sent to Mosquitto 2.1.4 | `docs/phase2/BROKER_TEST_RESULTS.md` | **Fully satisfied** for seed 42 | Report the rate with and without the wait |
 | Hyperparameters chosen on a validation partition | P1 report ch. 3 | Library defaults used | `src/models.py` | **Not satisfied** | State plainly that defaults were used, and why |
 | An established adversarial ML library | P1 report ch. 3 | Own constrained search | `src/phase2_attacks.py` | **Not satisfied** | Explain: those libraries do not enforce MQTT rules |
@@ -234,7 +234,7 @@ Nwachukwu-Nwokeafor is not in Crossref, so treat it as a weak source.
 |---|---|---|---|---|---|
 | 1 | How to state the O2 result | 4.2 | Showing both limits is honest and meets "attack functionality" | The headline number shrinks | Report 1 s as the main result, 60 s as the upper bound |
 | 2 | O2-O4 on all rows or MQTT rows only | 99.89% of label conflicts are bare TCP rows | MQTT-only is cleaner | Everything would be re-run and re-explained | Keep all rows; attacks already touch MQTT packets only. Show MQTT-only O1 as a side table |
-| 3 | MQTT-IoT-IDS2020 | O1 says "datasets"; the P1 report promised it; files already on the Mac | Closes a written promise | Only brute force overlaps, so cross-testing says little | One small O1 baseline on it, no attacks, and say why |
+| 3 | MQTT-IoT-IDS2020 | O1 says "datasets"; the P1 report promised it; files already on the Mac | Closes a written promise | Only brute force overlaps, so cross-testing says little | **Done 2 January 2027 with the student's approval**: one small O1 baseline, no attacks. Inform the supervisor |
 | 4 | Random Forest and MLP claims | 4.3 | - | - | Report both attacks; claim a working defence for XGBoost only, and report the MLP as unstable |
 | 5 | The four Phase 1 choices (headline framing, class weighting, dropping `mqtt.msg`, the small `flood` class) | `docs/phase1/PHASE1_FINDINGS.md` | Already applied | - | Confirm as they are |
 | 6 | Framing | 4.2, 4.3 | "How much of the reported risk is real for MQTT?" fits the evidence | Less dramatic | Adopt |
@@ -250,14 +250,14 @@ main result is stated.
 | Stronger attack for more seeds | **Done**: trees 42-44, MLP 42-51 | 4 min |
 | Broker test on the new disguises | **Done** | 7 min |
 | O1 | No: reproduced exactly | - |
-| MQTT-IoT-IDS2020 baseline | If decision 3 is approved | not measured |
+| MQTT-IoT-IDS2020 baseline | **Done** | 11 min |
 
 ## 9. Order of work
 
 1. ~~Broker test, the two small fixes, one confirming re-run~~ (done).
 2. Supervisor decisions 1-6.
-3. Report: new chapters 4-6, correct chapters 1-3 and the abstract, from the final P1
-   Word file, saved as a new file.
+3. Report: ~~new chapters 4-6, corrected chapters 1-3~~ (drafted); rewrite the abstracts and
+   join everything into one new file.
 4. Reproducibility guide, references, presentation.
 5. Final check, Turnitin, signature, submission.
 
@@ -269,9 +269,10 @@ main result is stated.
 | Broker evidence | Done |
 | Results and discussion (chapter 5) | Drafted 2 January 2027; needs the student's reading and supervisor decisions 1 and 4 |
 | Implementation (chapter 4) | Drafted 2 January 2027; needs the student's reading |
-| Conclusion (chapter 6) | Drafted 2 January 2027; needs the student's reading. It rates O1 and O2 "achieved in part", which depends on supervisor decision 3 |
+| Conclusion (chapter 6) | Drafted 2 January 2027; needs the student's reading. It rates O2 "achieved in part" (attack effect not tested) and the others "achieved" |
+| Corrected chapters 1-3 | Drafted 2 January 2027 as a new file, with a list of changes; needs the student's reading |
 | English and Malay abstracts, 500 words or fewer each | Needs rewriting |
-| Every reference exists and is written correctly | Checked; ten corrections to make |
+| Every reference exists and is written correctly | Done for chapters 1-3: 29 entries, ten corrected, four added; chapters 4-6 get the same list when joined |
 | Every citation supports its sentence | Not done |
 | Presentation, 20 minutes | Not done |
 | Turnitin, supervisor signature, upload | Student |

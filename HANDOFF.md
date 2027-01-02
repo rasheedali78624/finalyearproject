@@ -13,16 +13,24 @@ was corrected and re-run on 2 Jan 2027 (section 0).
 
 ## 0. Start here: status, the corrected flaw, and the next step
 
+**2 Jan 2027, second dataset and chapters 1-3.** O1 was repeated on MQTT-IoT-IDS2020 (already on the Mac):
+de-duplicated macro F1 RF 0.8202, XGBoost 0.8299, MLP 0.6508. Detectors trained on MQTTset raise false alarms
+on 87-90% of its normal traffic (`docs/phase1/SECOND_DATASET_RESULTS.md`; a first run with a connection error
+is withdrawn there). Chapters 4-6 now include this, so **table numbers moved**: from 4.5 on by one, from 5.5
+on by two; O1 is now rated achieved. Corrected chapters 1-3 are a new Word file made by `build_ch123.py` from
+the untouched P1 report, with a separate list of changes for Dr. Bryan. Chapter 3 stays the plan and points
+to section 4.11 for the changes. Next: both abstracts, one joined report, the presentation.
+
 **2 Jan 2027, full system check: passed.** A clean clone with a fresh environment was run from start to
 finish on the Mac (O1-O4, audits, live broker, stronger attack, split checks). All 53 tables, 9,005
 values, equal the saved ones; timings were not compared. Commands: `HOW_TO_RUN.md`.
 
-**2 Jan 2027, chapter 6 (conclusion) drafted** (`build_ch6.py`, same folder). It rates O1 (one dataset) and O2
-(attack effect not tested) as achieved in part. Chapter 5 was corrected: only the seed 42 evasions were
+**2 Jan 2027, chapter 6 (conclusion) drafted** (`build_ch6.py`, same folder). It rated O1 (one dataset, since
+corrected, see above) and O2 (attack effect not tested) as achieved in part. Chapter 5 was corrected: only the seed 42 evasions were
 sent to the broker, not those of every seed.
 
 **2 Jan 2027, chapter 4 (implementation) drafted.** Same folder as chapter 5 on the Mac
-(`build_ch4.py`, which needs `report_word.py`; reuse that module for chapter 6). Table 4.10 lists every
+(`build_ch4.py`, which needs `report_word.py`; reuse that module for chapter 6). Table 4.11 (was 4.10) lists every
 departure from the P1 plan. New fact in both chapters: the 120 tries hold at most 34 different versions
 of a PUBLISH packet (audit 4.2).
 
@@ -33,12 +41,12 @@ Dr. Bryan's approval. With waits of at most 1 s, adversarial training made the M
 
 | Part | Status |
 |---|---|
-| O1 baseline + overfitting check | Final. Reproduced on the Mac. |
+| O1 baseline + overfitting check | Final. Reproduced on the Mac. Second dataset added 2 Jan 2027. |
 | O2 attack | Rules corrected, audit clean, run on the Mac. Table is seed 42; three-seed range in O3's `known_before`. |
 | O3 defence, O4 trade-off | **Corrected and re-run on the Mac, 2 Jan 2027, three seeds** (twice: the second time after two packet-rule fixes; use the second, `docs/phase2/mac_run_20270102_rulefix/`). |
 | Mosquitto live-broker check | **Done, 2 Jan 2027** (`docs/phase2/BROKER_TEST_RESULTS.md`): all 5,835 disguises accepted; 440 report-set MLP ones fail if the real wait is included. |
 | Completion audit | `docs/FINAL_COMPLETION_AUDIT.md`. **Read it: it narrows four claims** (MLP attack mostly needs long waits; MLP defence unreliable; RF defence weak on `malformed`; near copies). |
-| Report | **Chapters 4 (implementation), 5 (results and discussion) and 6 (conclusion) drafted, 2 Jan 2027**, as separate Word files on the Mac: `/Users/rasheedali/Downloads/P1/report_p2/` (built by `build_ch4.py`, `build_ch5.py` and `build_ch6.py` there). Not in Git on purpose: this repository is public. Corrected chapters 1–3, the abstracts and the merged report are not done. |
+| Report | **Chapters 4 (implementation), 5 (results and discussion) and 6 (conclusion) drafted, 2 Jan 2027**, as separate Word files on the Mac: `/Users/rasheedali/Downloads/P1/report_p2/` (built by `build_ch4.py`, `build_ch5.py` and `build_ch6.py` there). Not in Git on purpose: this repository is public. Corrected chapters 1–3 are there too. The abstracts and the merged report are not done. |
 
 If you cannot open the repository, section 13 explains the experiments in full.
 
@@ -252,7 +260,7 @@ Outputs go to `results/phaseN/tables`, `results/phase1/figures`, `results/phase1
 
 - **Panel comments (26 Aug) were: too ambitious/prioritise; study the data
   (balance, overfitting).** No further datasets are planned; ask Dr. Bryan to
-  move MQTT-IoT-IDS2020 (named in the report as secondary dataset) to future work.
+  move MQTT-IoT-IDS2020 (named in the report as secondary dataset) to future work. (Superseded 2 Jan 2027: O1 was done on it.)
 - **Decide with Dr. Bryan:** whether to run all of O2–O4 on the **MQTT-only**
   population as well as all-rows Variant B (direction review recommends it;
   not yet done). This is the main open modelling choice.

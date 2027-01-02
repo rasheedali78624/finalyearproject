@@ -9,6 +9,8 @@ Everything runs on an ordinary laptop, without a graphics card. Times are from a
 - MQTTset (Vaccari et al., 2020). The code only reads it and expects this layout:
   - `.../Data/FINAL_CSV/` with `mqttdataset_reduced.csv`, `train70_reduced.csv`, `test30_reduced.csv`
   - `.../Data/PCAP/` with the captures (broker test only)
+- MQTT-IoT-IDS2020, the `packet_features` folder (second dataset only), in
+  `~/Downloads/P1/Datasets/MQTT-IoT-IDS2020/`. For another place, set `IDS2020_DIR`.
 - Mosquitto 2.1.4 (broker test only).
 
 The default data folder is `~/Downloads/P1/Datasets/MQTTset/Data/FINAL_CSV`. For another place:
@@ -50,6 +52,8 @@ fresh clone instead.
 | O2 attack, O3 defence, O4 trade-off | `python3 src/run_phase2to4.py` | 9 min |
 | O2 validity audit | `python3 src/o2_validity_audit.py` | under 1 min |
 | Why some packets still pass | `python3 src/o3_overlap_check.py` | 2 min |
+| O1 on the second dataset | `python3 src/ids2020_baseline.py` | 11 min |
+| Why detectors do not transfer | `python3 src/ids2020_false_alarms.py` | under 1 min |
 | Overfitting check | `python3 src/overfitting_check.py` | 1 min |
 | Class weighting check | `python3 src/sensitivity_checks.py` | under 1 min |
 | Broker test, inputs | `python3 mosquitto_testbed/extract_inputs.py` | under 1 min |
@@ -64,6 +68,7 @@ Seed 42 is the main seed; O3 uses 42, 43 and 44.
 
 Macro F1 on de-duplicated data: Random Forest 0.8559, XGBoost 0.8673, MLP 0.8030. Attack success,
 known changes, three seeds: Random Forest 10.52 to 6.34%, XGBoost 16.48 to 6.62%, MLP 55.51 to 7.78%.
+Second dataset, de-duplicated: 0.8202, 0.8299, 0.6508.
 The reference tables are in `docs/phase1/` and `docs/phase2/mac_run_20270102_rulefix/`.
 
 To compare a new run with a saved one, number by number:
@@ -71,6 +76,9 @@ To compare a new run with a saved one, number by number:
 ```bash
 python3 src/compare_runs.py <saved results folder> <new results folder>
 ```
+
+The two second-dataset programs were added after the check below; they were run twice with
+identical tables, but not from a clean clone.
 
 **Checked on 2 January 2027:** a clean clone with a fresh environment gave 53 of 53 tables identical
 (9,005 values; speed is not compared). That was on the same Mac. On a different type of computer the

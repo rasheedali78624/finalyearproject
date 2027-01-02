@@ -1,0 +1,8 @@
+packet,mqttset_training_rows,ids2020_rows,false_alarms_pct
+PINGREQ or PINGRESP,623,,
+PUBLISH,3504,9147,81.3
+TCP packet without MQTT content,89,3468,99.9
+CONNACK,,852,100.0
+CONNECT,,2169,100.0
+connection closing (FIN or RST),,1097,26.5
+connection opening (SYN),,6296,100.0
