@@ -171,13 +171,18 @@ def check_near_copies(d, names):
 
 # ------------------------------------------------------------------ own attack
 CAPS = (0.0, 0.001, 0.01, 0.1, 0.5, 1.0, 60.0)      # longest extra wait allowed, seconds
+RAISE_TO = (0.001, 0.01, 0.1, 1.0, 10.0, 60.0)
 
 
 def variants_of(x, cls):
     """Every allowed version of packet x on a dense grid (written independently)."""
     connect = x[MT] == 1
-    extra = np.unique(np.r_[0.0, [c for c in CAPS if c], np.geomspace(1e-5, 60, 18 if connect else 54)])
-    extra = extra[x[T] + extra <= 60.0] if x[T] < 60 else np.array([0.0])
+    # RAISE_TO: waits that bring the gap to exactly these values, as the main attack does. Without
+    # them (before 2 Jan 2027, 13:30) the longest gap tried was about 45 s and not 60 s, so this
+    # attack could do worse than the main one. test_dense_attack.py checks that it now covers it.
+    extra = np.unique(np.r_[0.0, [c for c in CAPS if c], np.geomspace(1e-5, 60, 18 if connect else 54),
+                            [t - x[T] for t in RAISE_TO if t > x[T]]])
+    extra = extra[x[T] + extra <= 60.0 + 1e-9] if x[T] < 60 else np.array([0.0])
     pads = [0]
     if connect:
         pads += [1, 2, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 256, 512]
