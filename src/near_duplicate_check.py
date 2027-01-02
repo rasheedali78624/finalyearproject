@@ -1,7 +1,8 @@
 """
 near_duplicate_check.py — how alike are the test rows and the training rows?
 
-    python3 src/near_duplicate_check.py
+    python3 src/near_duplicate_check.py               # counts and scores by similarity
+    python3 src/near_duplicate_check.py --templates   # the template split, described below
 
 Exact copies were removed when the de-duplicated split was built. This program
 asks what similarity is LEFT. It counts exact overlap a second time with a
@@ -18,13 +19,20 @@ It also scores the three models on each group. The "further" group is the
 closest thing to independent packets that this file can offer. It is NOT a
 session split: the processed file has no address, port or session field.
 
+--templates goes one step further than the stricter split of independent_checks.py
+(part D). A "template" is a packet without its time gap AND without its message
+ID, the two fields that were found to separate most near copies. All packets of
+one template stay on the same side, in five different splits.
+
 Reads the data and changes nothing. Writes results/audit/tables/near_copies_*.csv
 """
+import argparse
 from itertools import combinations
 
 import numpy as np
 import pandas as pd
 from sklearn.metrics import f1_score
+from sklearn.model_selection import StratifiedGroupKFold
 
 import config
 from data_loader import encode, load_raw, variant_b
@@ -62,6 +70,40 @@ def exact_recount():
         f"= {100 * hit / len(Xb):.2f}%")
     return {"check": "published split, exact overlap on 20 fields", "rows": hit,
             "of": len(Xb), "pct": round(100 * hit / len(Xb), 2)}
+
+
+def template_split():
+    X, y, _ = encode(load_raw(config.FULL_CSV))
+    v = variant_b(X, y)
+    feats, classes = list(v["X_train"].columns), sorted(y.unique())
+    A = np.vstack([v["X_train"].to_numpy(float), v["X_test"].to_numpy(float)]) + 0.0
+    lab = pd.concat([v["y_train"], v["y_test"]]).map({c: i for i, c in enumerate(classes)}).to_numpy()
+    drop = [feats.index("tcp.time_delta"), feats.index("mqtt.msgid")]
+    tem = pd.factorize(pd.Series([r.tobytes() for r in np.delete(A, drop, axis=1)]))[0]
+    log(f"{len(A):,} distinct records come from {tem.max() + 1:,} templates")
+    n = pd.DataFrame([{"class": c, "records": int((lab == i).sum()),
+                       "templates": len(set(tem[lab == i])),
+                       "largest_template_pct": round(100 * np.bincount(tem[lab == i]).max() / (lab == i).sum(), 2)}
+                      for i, c in enumerate(classes)])
+    save_table(n, "template_counts", log, subdir="audit"); log(n.to_string(index=False))
+    rows = []
+    for s in range(42, 47):
+        fold = np.empty(len(A), int)
+        for k, (_, idx) in enumerate(StratifiedGroupKFold(10, shuffle=True, random_state=s).split(A, lab, tem)):
+            fold[idx] = k
+        te = fold < 3
+        for m in MODEL_NAMES:
+            p = fit_model(m, A[~te], lab[~te]).predict(A[te])
+            r = {"split": s, "model": m, "test_rows": int(te.sum()), "macro_f1": round(f1_score(
+                lab[te], p, average="macro", labels=range(len(classes)), zero_division=0), 4)}
+            for i, c in enumerate(classes):
+                q = lab[te] == i
+                r[c] = f"{100 * np.mean(p[q] == i):.1f}% of {q.sum()}" if q.any() else "none"
+            rows.append(r)
+    rows = pd.DataFrame(rows)
+    save_table(rows, "template_split", log, subdir="audit"); log(rows.to_string(index=False))
+    log(rows.groupby("model").macro_f1.agg(["mean", "min", "max"]).round(4).to_string())
+    log.save()
 
 
 def main():
@@ -122,4 +164,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--templates", action="store_true")
+    template_split() if ap.parse_args().templates else main()
